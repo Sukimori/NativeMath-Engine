@@ -1,0 +1,43 @@
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Java / Kotlin / Gradle
+*.class
+bin/
+gen/
+out/
+.gradle/
+build/
+app/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Native C++ / CMake / NDK
+.cxx/
+.externalNativeBuild/
+obj/
+*.so
+*.a
+*.o
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+
+# Local configuration & Keystores
+local.properties
+*.jks
+*.keystore
+
+# Logs & OS temporary files
+*.log
+.DS_Store
+Thumbs.db

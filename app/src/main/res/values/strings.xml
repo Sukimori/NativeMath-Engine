@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NativeMath-Engine</string>
+    <string name="app_tagline">Offline Symbolic Math Solver</string>
+
+    <string name="status_loading">Memuat mesin matematika…</string>
+    <string name="status_native_ready">SymEngine Aktif (Offline)</string>
+    <string name="status_stub_mode">Mode Stub (SymEngine belum dipasang)</string>
+    <string name="status_error">Mesin native gagal dimuat</string>
+
+    <string name="error_generic">Terjadi kesalahan saat memproses ekspresi.</string>
+    <string name="error_empty_input">Masukkan ekspresi matematika terlebih dahulu.</string>
+    <string name="error_webview_missing">Komponen WebView tidak tersedia di perangkat ini.</string>
+    <string name="error_clipboard_failed">Gagal menyalin teks ke clipboard.</string>
+
+    <string name="action_copy_result">Salin Hasil</string>
+    <string name="action_copy_latex">Salin LaTeX</string>
+    <string name="action_clear">Bersihkan</string>
+    <string name="action_solve">Selesaikan</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Batal</string>
+
+    <string name="cd_webview_main">Antarmuka utama NativeMath-Engine</string>
+    <string name="cd_app_logo">Ikon aplikasi NativeMath-Engine</string>
+
+    <string name="toast_copied_result">Hasil berhasil disalin</string>
+    <string name="toast_copied_latex">Kode LaTeX berhasil disalin</string>
+    <string name="toast_cache_cleared">Cache mesin dibersihkan</string>
+</resources>

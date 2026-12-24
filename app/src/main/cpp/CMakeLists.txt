@@ -52,9 +52,12 @@ if(EXISTS "${SYMENGINE_DIR}/CMakeLists.txt")
     # Opsi A: Build langsung dari source code SymEngine
     set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
-    set(WITH_GMP OFF CACHE BOOL "" FORCE) # Gunakan backend bawaan (lebih ringan di Android)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(WITH_GMP OFF CACHE BOOL "" FORCE)
+    set(INTEGER_CLASS "boostmp" CACHE STRING "" FORCE)
 
     add_subdirectory(${SYMENGINE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/symengine_build)
+
     target_include_directories(${PROJECT_NAME} PRIVATE
         "${SYMENGINE_DIR}"
         "${CMAKE_CURRENT_BINARY_DIR}/symengine_build"
@@ -94,7 +97,6 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 # "log" dipakai untuk menampilkan log C++ di Logcat Android Studio
 # ==============================================================================
 find_library(log-lib log)
-
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${log-lib}
 )

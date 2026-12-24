@@ -1,0 +1,937 @@
+/* ==========================================================================
+   NativeMath-Engine — Styling Utama & Tata Letak Responsif (100% Offline)
+   Lokasi: app/src/main/assets/web/styles/main.css
+   ========================================================================== */
+
+/* 1. Reset & Dasar Tipografi */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+code {
+    font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85em;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* 2. Kerangka Utama (App Shell) */
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 16px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 3. Header (Glassmorphism Ringan) */
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 4px 12px;
+    margin-bottom: 8px;
+    backdrop-filter: var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
+}
+
+.brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-on-accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+    box-shadow: var(--accent-glow);
+}
+
+.app-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-loading {
+    background: var(--warning);
+    animation: pulseDot 1.4s infinite ease-in-out;
+}
+
+.status-online {
+    background: var(--success);
+}
+
+.status-error {
+    background: var(--danger);
+}
+
+.status-text {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    backdrop-filter: var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
+    display: grid;
+    place-items: center;
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-button);
+}
+
+.icon-btn:active {
+    transform: scale(0.94);
+}
+
+/* 4. Konten Multi-Tab */
+.app-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.tab-view {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+    animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tab-view.active {
+    display: flex;
+}
+
+/* 5. Kartu (Glassmorphism) */
+.card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 16px;
+    backdrop-filter: var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
+    box-shadow: var(--shadow-card);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.section-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+}
+
+.meta-text {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.text-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent-hover);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+}
+
+.text-btn:active {
+    opacity: 0.7;
+}
+
+.text-danger {
+    color: var(--danger);
+}
+
+/* 6. Area Input Matematika */
+.input-wrapper {
+    position: relative;
+}
+
+.math-textarea {
+    width: 100%;
+    min-height: 92px;
+    resize: none;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-input);
+    background: var(--surface-input);
+    color: var(--text-primary);
+    padding: 12px 14px;
+    font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.45;
+    outline: none;
+}
+
+.math-textarea::placeholder {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.math-textarea:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.input-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 0 2px;
+}
+
+/* Pratinjau Rumus Real-Time */
+.live-preview {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-input);
+    border: 1px dashed var(--border-strong);
+    background: var(--surface-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.preview-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent-secondary);
+}
+
+.preview-content {
+    font-size: 1.05rem;
+    overflow-x: auto;
+    padding: 2px 0;
+}
+
+/* Contoh Soal Cepat */
+.examples-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    margin-top: 12px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.examples-row::-webkit-scrollbar {
+    display: none;
+}
+
+.examples-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.chip-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-chip);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.chip-btn:hover {
+    background: var(--surface-chip-hover);
+}
+
+/* 7. Keyboard Simbol Berlapis */
+.pad-container {
+    margin-top: 12px;
+    border-radius: var(--radius-input);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-subtle);
+    padding: 10px;
+}
+
+.pad-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.pad-tab {
+    flex: 1;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.pad-tab.active {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+}
+
+.symbol-pad {
+    display: none;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+}
+
+.symbol-pad.active {
+    display: grid;
+}
+
+.sym-btn {
+    height: 40px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sym-btn:active {
+    transform: scale(0.93);
+    background: var(--surface-chip-hover);
+}
+
+.sym-fn {
+    font-size: 0.82rem;
+    color: var(--accent-hover);
+}
+
+.sym-danger {
+    color: var(--danger);
+    background: var(--danger-soft);
+    border-color: transparent;
+}
+
+/* 8. Tombol Aksi */
+.action-row {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.btn {
+    height: 46px;
+    border: none;
+    border-radius: var(--radius-btn);
+    font-size: 0.92rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: var(--shadow-button);
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+    color: var(--text-on-accent);
+    box-shadow: var(--accent-glow);
+}
+
+.btn-secondary {
+    background: var(--surface-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+}
+
+.btn-small {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--surface-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    box-shadow: none;
+}
+
+/* 9. Loading, Error & Hasil */
+.loading-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.spinner {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid var(--border-strong);
+    border-top-color: var(--accent-secondary);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+}
+
+.error-card {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+
+.error-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--danger);
+}
+
+.error-text {
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.result-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pill-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+}
+
+.normalized-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.normalized-code {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-input);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+}
+
+.latex-display {
+    padding: 16px 12px;
+    border-radius: var(--radius-input);
+    background: var(--surface-input);
+    border: 1px solid var(--border-subtle);
+    font-size: 1.25rem;
+    text-align: center;
+    overflow-x: auto;
+    margin-bottom: 10px;
+}
+
+.plain-result {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface-elevated);
+    word-break: break-all;
+}
+
+.result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* Langkah Step-by-Step */
+.steps-list {
+    list-style: none;
+    counter-reset: step-counter;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.steps-list li {
+    counter-increment: step-counter;
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-input);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.88rem;
+}
+
+.steps-list li::before {
+    content: counter(step-counter);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+}
+
+/* 10. Riwayat */
+.search-wrapper {
+    margin-bottom: 12px;
+}
+
+.search-input {
+    width: 100%;
+    height: 40px;
+    border-radius: var(--radius-input);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-input);
+    color: var(--text-primary);
+    padding: 0 12px;
+    font-size: 0.88rem;
+    outline: none;
+}
+
+.search-input:focus {
+    border-color: var(--border-focus);
+}
+
+.history-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.history-item {
+    padding: 12px;
+    border-radius: var(--radius-input);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+}
+
+.history-item:active {
+    transform: scale(0.99);
+}
+
+.history-empty {
+    text-align: center;
+    padding: 24px 12px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+}
+
+/* 11. Pengaturan & Pemilih Tema */
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.theme-option {
+    border: 1.5px solid var(--border-subtle);
+    border-radius: var(--radius-input);
+    background: var(--surface-elevated);
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.theme-option.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.theme-swatch {
+    width: 100%;
+    height: 36px;
+    border-radius: 8px;
+}
+
+.theme-name {
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.setting-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.setting-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.setting-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.setting-desc {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+}
+
+/* Toggle Switch */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: var(--border-strong);
+    border-radius: var(--radius-pill);
+    transition: background-color 0.2s ease;
+}
+
+.slider::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    bottom: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.switch input:checked + .slider {
+    background: var(--accent);
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(20px);
+}
+
+.about-text {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+/* 12. Bottom Navigation Mengambang (Floating Glass) */
+.bottom-nav {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 50;
+    width: calc(100% - 28px);
+    max-width: 460px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 6px;
+    border-radius: 22px;
+    background: var(--surface-nav);
+    border: 1px solid var(--border-subtle);
+    backdrop-filter: var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.28);
+}
+
+.nav-btn {
+    border: none;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+}
+
+.nav-btn:active {
+    transform: scale(0.95);
+}
+
+.nav-icon {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.nav-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+/* 13. Toast Notifikasi */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 70;
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    background: var(--text-primary);
+    color: var(--bg-base);
+    font-size: 0.82rem;
+    font-weight: 700;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    animation: fadeSlideUp 0.22s ease;
+    white-space: nowrap;
+}
+
+/* 14. Modal Konfirmasi dengan Animasi Halus */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(2, 6, 23, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: fadeIn 0.2s ease;
+}
+
+.modal-box {
+    width: 100%;
+    max-width: 360px;
+    padding: 20px;
+    border-radius: var(--radius-card);
+    background: var(--surface-card);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: var(--backdrop-blur);
+    -webkit-backdrop-filter: var(--backdrop-blur);
+    box-shadow: var(--shadow-card);
+    animation: modalPop 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+
+.modal-desc {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    margin-bottom: 18px;
+}
+
+.modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* Noscript */
+.noscript-warning {
+    margin: 20px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    text-align: center;
+    font-weight: 600;
+}
+
+/* 15. Animasi */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes fadeSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes modalPop {
+    from {
+        opacity: 0;
+        transform: scale(0.92) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes pulseDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+/* 16. Responsif Layar Desktop / Tablet */
+@media (min-width: 700px) {
+    .app-shell {
+        padding: 0 24px calc(104px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .symbol-pad {
+        grid-template-columns: repeat(8, 1fr);
+    }
+
+    .math-textarea {
+        min-height: 110px;
+        font-size: 1.12rem;
+    }
+}
+
+/* Optimasi layar HP kecil */
+@media (max-width: 380px) {
+    .symbol-pad {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .theme-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .theme-option {
+        flex-direction: row;
+        justify-content: flex-start;
+    }
+
+    .theme-swatch {
+        width: 56px;
+        height: 28px;
+    }
+}

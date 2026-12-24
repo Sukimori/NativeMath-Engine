@@ -48,6 +48,7 @@ NativeMath-Engine/
 │   │   └── res/values/strings.xml
 │   └── build.gradle.kts
 ├── build.gradle.kts
+├── gradle.properties
 ├── settings.gradle.kts
 ├── .gitignore
 └── README.md

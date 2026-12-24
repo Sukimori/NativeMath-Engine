@@ -1,0 +1,199 @@
+/* ==========================================================================
+   NativeMath-Engine — Sistem 3 Tema Modern (100% Offline)
+   Lokasi: app/src/main/assets/web/styles/themes.css
+   ========================================================================== */
+
+/* Fallback / Default: Glass Dark */
+:root,
+[data-theme="glass-dark"] {
+    /* Latar belakang utama dengan gradasi lembut agar tidak flat/membosankan */
+    --bg-base: #0b1120;
+    --bg-gradient:
+        radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.20), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.12), transparent 45%),
+        #0b1120;
+
+    /* Permukaan kartu & elemen */
+    --surface-card: rgba(15, 23, 42, 0.68);
+    --surface-elevated: rgba(30, 41, 59, 0.72);
+    --surface-input: rgba(15, 23, 42, 0.85);
+    --surface-nav: rgba(11, 17, 32, 0.88);
+    --surface-chip: rgba(99, 102, 241, 0.14);
+    --surface-chip-hover: rgba(99, 102, 241, 0.26);
+
+    /* Efek kaca */
+    --backdrop-blur: blur(18px);
+
+    /* Teks */
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --text-on-accent: #ffffff;
+
+    /* Aksen & status */
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --accent-secondary: #06b6d4;
+    --accent-soft: rgba(99, 102, 241, 0.18);
+    --accent-glow: 0 8px 24px rgba(99, 102, 241, 0.30);
+
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #f43f5e;
+    --danger-soft: rgba(244, 63, 94, 0.14);
+
+    /* Border & bayangan */
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --border-focus: rgba(129, 140, 248, 0.8);
+    --shadow-card: 0 12px 32px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-button: 0 4px 14px rgba(2, 6, 23, 0.35);
+
+    /* Bentuk & sudut */
+    --radius-card: 20px;
+    --radius-input: 14px;
+    --radius-btn: 12px;
+    --radius-pill: 999px;
+
+    /* Warna swatch untuk halaman Pengaturan */
+    color-scheme: dark;
+}
+
+/* ==========================================================================
+   TEMA 2: Soft Bubble (Terang Pastel, Lembut, Nyaman di Mata)
+   ========================================================================== */
+[data-theme="soft-bubble"] {
+    --bg-base: #f2f4fb;
+    --bg-gradient:
+        radial-gradient(circle at 15% 12%, rgba(196, 181, 253, 0.48), transparent 44%),
+        radial-gradient(circle at 86% 20%, rgba(165, 243, 252, 0.45), transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(251, 207, 232, 0.32), transparent 46%),
+        #f2f4fb;
+
+    --surface-card: rgba(255, 255, 255, 0.88);
+    --surface-elevated: #ffffff;
+    --surface-input: #f8faff;
+    --surface-nav: rgba(255, 255, 255, 0.92);
+    --surface-chip: rgba(139, 92, 246, 0.10);
+    --surface-chip-hover: rgba(139, 92, 246, 0.18);
+
+    --backdrop-blur: blur(14px);
+
+    --text-primary: #1e1b4b;
+    --text-secondary: #5b5e8a;
+    --text-muted: #8b8eb5;
+    --text-on-accent: #ffffff;
+
+    --accent: #7c3aed;
+    --accent-hover: #6d28d9;
+    --accent-secondary: #0ea5e9;
+    --accent-soft: rgba(124, 58, 237, 0.12);
+    --accent-glow: 0 10px 24px rgba(124, 58, 237, 0.24);
+
+    --success: #059669;
+    --warning: #d97706;
+    --danger: #e11d48;
+    --danger-soft: rgba(225, 29, 72, 0.10);
+
+    --border-subtle: rgba(139, 92, 246, 0.14);
+    --border-strong: rgba(139, 92, 246, 0.26);
+    --border-focus: rgba(124, 58, 237, 0.65);
+    --shadow-card:
+        0 14px 30px rgba(99, 102, 241, 0.10),
+        0 2px 6px rgba(99, 102, 241, 0.05),
+        inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    --shadow-button: 0 6px 14px rgba(124, 58, 237, 0.16);
+
+    --radius-card: 26px;
+    --radius-input: 18px;
+    --radius-btn: 16px;
+    --radius-pill: 999px;
+
+    color-scheme: light;
+}
+
+/* ==========================================================================
+   TEMA 3: Bento Clean (Minimalis Terstruktur, Kontras Tajam, Fokus Rumus)
+   ========================================================================== */
+[data-theme="bento-clean"] {
+    --bg-base: #f4f4f5;
+    --bg-gradient:
+        linear-gradient(rgba(24, 24, 27, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24, 24, 27, 0.03) 1px, transparent 1px),
+        #f4f4f5;
+
+    --surface-card: #ffffff;
+    --surface-elevated: #fafafa;
+    --surface-input: #f4f4f5;
+    --surface-nav: #ffffff;
+    --surface-chip: #f4f4f5;
+    --surface-chip-hover: #e4e4e7;
+
+    --backdrop-blur: none;
+
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --text-on-accent: #ffffff;
+
+    --accent: #0f172a;
+    --accent-hover: #27272a;
+    --accent-secondary: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+    --accent-glow: 0 6px 16px rgba(15, 23, 42, 0.16);
+
+    --success: #047857;
+    --warning: #b45309;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.08);
+
+    --border-subtle: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --border-focus: #0284c7;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.06);
+
+    --radius-card: 16px;
+    --radius-input: 12px;
+    --radius-btn: 10px;
+    --radius-pill: 999px;
+
+    color-scheme: light;
+}
+
+/* Ukuran grid halus khusus tema Bento Clean */
+[data-theme="bento-clean"] body {
+    background-size: 24px 24px, 24px 24px, auto;
+}
+
+/* Preview swatch di halaman Pengaturan */
+.swatch-glass {
+    background: linear-gradient(135deg, #0b1120 0%, #312e81 55%, #06b6d4 100%);
+}
+
+.swatch-bubble {
+    background: linear-gradient(135deg, #ede9fe 0%, #c4b5fd 50%, #7dd3fc 100%);
+}
+
+.swatch-bento {
+    background: linear-gradient(135deg, #ffffff 0%, #e4e4e7 55%, #0f172a 100%);
+    border: 1px solid #d4d4d8;
+}
+
+/* Transisi halus saat pengguna berpindah tema */
+body,
+.card,
+.bottom-nav,
+.app-header,
+.sym-btn,
+.btn,
+.math-textarea,
+.search-input,
+.theme-option {
+    transition:
+        background-color 0.25s ease,
+        border-color 0.25s ease,
+        color 0.25s ease,
+        box-shadow 0.25s ease;
+}

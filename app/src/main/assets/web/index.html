@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="glass-dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- Keamanan lokal: batasi hanya ke aset offline -->
+    <meta
+        http-equiv="Content-Security-Policy"
+        content="default-src 'self' file: data: 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file: data:;"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <title>NativeMath-Engine</title>
+
+    <!-- Styling Lokal (100% Offline) -->
+    <link rel="stylesheet" href="styles/themes.css" />
+    <link rel="stylesheet" href="styles/main.css" />
+
+    <!-- KaTeX Lokal (opsional: otomatis aktif jika folder katex/ sudah diisi) -->
+    <link rel="stylesheet" href="katex/katex.min.css" />
+</head>
+<body>
+    <div id="app" class="app-shell">
+        <!-- ===============================================================
+             HEADER UTAMA
+             =============================================================== -->
+        <header class="app-header" role="banner">
+            <div class="brand-group">
+                <div class="brand-logo" aria-hidden="true">∑</div>
+                <div class="brand-text">
+                    <h1 class="app-title">NativeMath</h1>
+                    <div class="status-row">
+                        <span id="engine-status-dot" class="status-dot status-loading" aria-hidden="true"></span>
+                        <span id="engine-status" class="status-text" role="status" aria-live="polite">
+                            Memuat engine...
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button
+                    id="btn-quick-theme"
+                    class="icon-btn"
+                    type="button"
+                    aria-label="Ganti tema tampilan"
+                    title="Ganti Tema"
+                >
+                    <span id="theme-icon" aria-hidden="true">🌙</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ===============================================================
+             AREA KONTEN UTAMA (MULTI-TAB)
+             =============================================================== -->
+        <main class="app-main" role="main">
+            <!-- -----------------------------------------------------------
+                 TAB 1: SOLVER
+                 ----------------------------------------------------------- -->
+            <section
+                id="view-solver"
+                class="tab-view active"
+                role="tabpanel"
+                aria-labelledby="nav-solver"
+            >
+                <!-- Kartu Input -->
+                <div class="card input-card">
+                    <div class="card-header">
+                        <label for="math-input" class="section-label">Ekspresi Matematika</label>
+                        <button id="btn-paste" class="text-btn" type="button" title="Tempel dari clipboard">
+                            Tempel
+                        </button>
+                    </div>
+
+                    <div class="input-wrapper">
+                        <textarea
+                            id="math-input"
+                            class="math-textarea"
+                            rows="3"
+                            maxlength="512"
+                            placeholder="Contoh: 2*x + 5 = 15 atau (x + 2)^2"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            autocorrect="off"
+                            spellcheck="false"
+                            enterkeyhint="done"
+                            aria-describedby="input-hint char-counter"
+                        ></textarea>
+                    </div>
+
+                    <div class="input-meta">
+                        <span id="input-hint" class="meta-text">
+                            Gunakan <code>*</code> untuk kali, <code>^</code> untuk pangkat.
+                        </span>
+                        <span id="char-counter" class="meta-text">0/512</span>
+                    </div>
+
+                    <!-- Pratinjau Rumus Real-Time -->
+                    <div id="live-preview-box" class="live-preview hidden" aria-live="polite">
+                        <span class="preview-tag">Pratinjau</span>
+                        <div id="live-preview-content" class="preview-content"></div>
+                    </div>
+
+                    <!-- Contoh Soal Cepat -->
+                    <div class="examples-row" aria-label="Contoh soal cepat">
+                        <span class="examples-label">Contoh:</span>
+                        <button type="button" class="chip-btn" data-example="2*x + 5 = 15">2x + 5 = 15</button>
+                        <button type="button" class="chip-btn" data-example="(x + 3)^2">(x+3)^2</button>
+                        <button type="button" class="chip-btn" data-example="sqrt(144) + 5^2">√144 + 5²</button>
+                        <button type="button" class="chip-btn" data-example="sin(pi/2)">sin(π/2)</button>
+                    </div>
+
+                    <!-- Tab Kategori Simbol Matematika -->
+                    <div class="pad-container" aria-label="Keyboard simbol matematika">
+                        <div class="pad-tabs" role="tablist">
+                            <button
+                                type="button"
+                                class="pad-tab active"
+                                role="tab"
+                                aria-selected="true"
+                                data-pad="basic"
+                            >
+                                Dasar
+                            </button>
+                            <button
+                                type="button"
+                                class="pad-tab"
+                                role="tab"
+                                aria-selected="false"
+                                data-pad="func"
+                            >
+                                Fungsi
+                            </button>
+                            <button
+                                type="button"
+                                class="pad-tab"
+                                role="tab"
+                                aria-selected="false"
+                                data-pad="calc"
+                            >
+                                Lanjutan
+                            </button>
+                        </div>
+
+                        <!-- Pad: Dasar -->
+                        <div id="pad-basic" class="symbol-pad active" role="tabpanel">
+                            <button type="button" class="sym-btn" data-insert="+">+</button>
+                            <button type="button" class="sym-btn" data-insert="-">−</button>
+                            <button type="button" class="sym-btn" data-insert="*">×</button>
+                            <button type="button" class="sym-btn" data-insert="/">÷</button>
+                            <button type="button" class="sym-btn" data-insert="^">^</button>
+                            <button type="button" class="sym-btn" data-insert="=">=</button>
+                            <button type="button" class="sym-btn" data-insert="(">(</button>
+                            <button type="button" class="sym-btn" data-insert=")">)</button>
+                            <button type="button" class="sym-btn" data-insert="x">x</button>
+                            <button type="button" class="sym-btn" data-insert="y">y</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="sqrt(">√</button>
+                            <button type="button" class="sym-btn sym-danger" data-action="backspace" aria-label="Hapus satu karakter">⌫</button>
+                        </div>
+
+                        <!-- Pad: Fungsi -->
+                        <div id="pad-func" class="symbol-pad" role="tabpanel">
+                            <button type="button" class="sym-btn sym-fn" data-insert="sin(">sin</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="cos(">cos</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="tan(">tan</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="log(">log</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="ln(">ln</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="abs(">abs</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="exp(">exp</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="factorial(">n!</button>
+                        </div>
+
+                        <!-- Pad: Lanjutan / Kalkulus -->
+                        <div id="pad-calc" class="symbol-pad" role="tabpanel">
+                            <button type="button" class="sym-btn sym-fn" data-insert="diff(">diff</button>
+                            <button type="button" class="sym-btn sym-fn" data-insert="integrate(">∫</button>
+                            <button type="button" class="sym-btn" data-insert="pi">π</button>
+                            <button type="button" class="sym-btn" data-insert="E">e</button>
+                            <button type="button" class="sym-btn" data-insert="oo">∞</button>
+                            <button type="button" class="sym-btn" data-insert=",">,</button>
+                            <button type="button" class="sym-btn" data-insert="z">z</button>
+                            <button type="button" class="sym-btn" data-insert="t">t</button>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi Utama -->
+                    <div class="action-row">
+                        <button id="btn-clear" class="btn btn-secondary" type="button">Bersihkan</button>
+                        <button id="btn-solve" class="btn btn-primary" type="button">
+                            <span id="solve-spinner" class="spinner hidden" aria-hidden="true"></span>
+                            <span id="solve-btn-text">Selesaikan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kartu Loading (Saat Native Sedang Menghitung) -->
+                <div id="loading-card" class="card loading-card hidden" role="status" aria-live="polite">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <span>Memproses ekspresi di mesin native...</span>
+                </div>
+
+                <!-- Kartu Error -->
+                <div id="error-card" class="card error-card hidden" role="alert">
+                    <div class="card-header">
+                        <span class="error-title">Terjadi Kesalahan</span>
+                        <button id="btn-dismiss-error" class="text-btn" type="button">Tutup</button>
+                    </div>
+                    <p id="error-message" class="error-text"></p>
+                </div>
+
+                <!-- Kartu Hasil Utama -->
+                <div id="result-card" class="card result-card hidden" aria-live="polite">
+                    <div class="card-header">
+                        <div class="result-title-group">
+                            <span class="section-label">Hasil Penyelesaian</span>
+                            <span id="cache-badge" class="pill-badge hidden">Cache</span>
+                        </div>
+                        <span id="exec-time" class="meta-text">0 ms</span>
+                    </div>
+
+                    <!-- Input yang dinormalisasi -->
+                    <div class="normalized-row">
+                        <span class="meta-text">Diproses:</span>
+                        <code id="normalized-output" class="normalized-code"></code>
+                    </div>
+
+                    <!-- Output KaTeX -->
+                    <div id="latex-output" class="latex-display"></div>
+
+                    <!-- Output Teks Polos (Fallback jika KaTeX belum ada) -->
+                    <div id="plain-output" class="plain-result"></div>
+
+                    <!-- Aksi Hasil -->
+                    <div class="result-actions">
+                        <button id="btn-copy-result" class="btn btn-small" type="button">Salin Hasil</button>
+                        <button id="btn-copy-latex" class="btn btn-small" type="button">Salin LaTeX</button>
+                        <button id="btn-reuse-result" class="btn btn-small" type="button">Pakai Lagi</button>
+                    </div>
+                </div>
+
+                <!-- Kartu Langkah Step-by-Step (Siap diisi oleh engine nanti) -->
+                <div id="steps-card" class="card steps-card hidden">
+                    <div class="card-header">
+                        <span class="section-label">Langkah Penyelesaian</span>
+                        <span id="steps-count" class="meta-text">0 langkah</span>
+                    </div>
+                    <ol id="steps-list" class="steps-list"></ol>
+                </div>
+            </section>
+
+            <!-- -----------------------------------------------------------
+                 TAB 2: RIWAYAT
+                 ----------------------------------------------------------- -->
+            <section
+                id="view-history"
+                class="tab-view"
+                role="tabpanel"
+                aria-labelledby="nav-history"
+            >
+                <div class="card">
+                    <div class="card-header">
+                        <span class="section-label">Riwayat Lokal</span>
+                        <button id="btn-clear-history" class="text-btn text-danger" type="button">
+                            Hapus Semua
+                        </button>
+                    </div>
+
+                    <div class="search-wrapper">
+                        <input
+                            id="history-search"
+                            type="search"
+                            class="search-input"
+                            placeholder="Cari riwayat soal..."
+                            autocomplete="off"
+                        />
+                    </div>
+
+                    <ul id="history-list" class="history-list">
+                        <li class="history-empty">Belum ada perhitungan tersimpan.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- -----------------------------------------------------------
+                 TAB 3: PENGATURAN
+                 ----------------------------------------------------------- -->
+            <section
+                id="view-settings"
+                class="tab-view"
+                role="tabpanel"
+                aria-labelledby="nav-settings"
+            >
+                <!-- Pilihan Tema -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="section-label">Tema Tampilan</span>
+                    </div>
+                    <div class="theme-grid" role="radiogroup" aria-label="Pilih tema aplikasi">
+                        <button type="button" class="theme-option active" data-set-theme="glass-dark">
+                            <span class="theme-swatch swatch-glass"></span>
+                            <span class="theme-name">Glass Dark</span>
+                        </button>
+                        <button type="button" class="theme-option" data-set-theme="soft-bubble">
+                            <span class="theme-swatch swatch-bubble"></span>
+                            <span class="theme-name">Soft Bubble</span>
+                        </button>
+                        <button type="button" class="theme-option" data-set-theme="bento-clean">
+                            <span class="theme-swatch swatch-bento"></span>
+                            <span class="theme-name">Bento Clean</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Preferensi -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="section-label">Preferensi</span>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-title">Simpan Riwayat Otomatis</span>
+                            <span class="setting-desc">Simpan setiap soal berhasil di perangkat ini.</span>
+                        </div>
+                        <label class="switch">
+                            <input id="toggle-auto-history" type="checkbox" checked />
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-title">Pratinjau Rumus Otomatis</span>
+                            <span class="setting-desc">Tampilkan pratinjau KaTeX saat mengetik.</span>
+                        </div>
+                        <label class="switch">
+                            <input id="toggle-live-preview" type="checkbox" checked />
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-title">Bersihkan Cache Engine</span>
+                            <span class="setting-desc">Kosongkan cache perhitungan di memori RAM.</span>
+                        </div>
+                        <button id="btn-clear-cache" class="btn btn-small" type="button">Bersihkan</button>
+                    </div>
+                </div>
+
+                <!-- Tentang Aplikasi -->
+                <div class="card about-card">
+                    <div class="card-header">
+                        <span class="section-label">Tentang</span>
+                    </div>
+                    <p class="about-text">
+                        <strong>NativeMath-Engine</strong> adalah pemecah soal matematika 100% offline berbasis
+                        Kotlin, C++ (SymEngine via JNI), dan antarmuka WebView lokal.
+                    </p>
+                    <p id="settings-engine-info" class="meta-text">Engine: Memeriksa...</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- ===============================================================
+             NAVIGASI BAWAH (BOTTOM NAV)
+             =============================================================== -->
+        <nav class="bottom-nav" role="tablist" aria-label="Navigasi utama">
+            <button
+                id="nav-solver"
+                class="nav-btn active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="view-solver"
+                data-tab="solver"
+            >
+                <span class="nav-icon" aria-hidden="true">🧮</span>
+                <span class="nav-label">Solver</span>
+            </button>
+            <button
+                id="nav-history"
+                class="nav-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="view-history"
+                data-tab="history"
+            >
+                <span class="nav-icon" aria-hidden="true">🕘</span>
+                <span class="nav-label">Riwayat</span>
+            </button>
+            <button
+     

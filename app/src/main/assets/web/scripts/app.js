@@ -531,4 +531,153 @@
             el.mathInput.addEventListener("keydown", function (e) {
                 if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-  
+                    solveExpression();
+                }
+            });
+        }
+
+        if (el.btnPaste) {
+            el.btnPaste.addEventListener("click", function () {
+                if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+                    navigator.clipboard.readText().then(function (txt) {
+                        if (el.mathInput && txt) {
+                            el.mathInput.value = txt;
+                            updateInputMeta();
+                            showToast("Teks ditempel.");
+                        }
+                    }).catch(function () {
+                        showToast("Izin clipboard ditolak.");
+                    });
+                } else {
+                    showToast("Gunakan tekan lama untuk menempel.");
+                }
+            });
+        }
+
+        if (el.btnClear) {
+            el.btnClear.addEventListener("click", function () {
+                if (el.mathInput) {
+                    el.mathInput.value = "";
+                    el.mathInput.focus();
+                }
+                hideError();
+                if (el.resultCard) el.resultCard.classList.add("hidden");
+                if (el.stepsCard) el.stepsCard.classList.add("hidden");
+                updateInputMeta();
+            });
+        }
+
+        if (el.btnSolve) {
+            el.btnSolve.addEventListener("click", solveExpression);
+        }
+
+        if (el.btnDismissError) {
+            el.btnDismissError.addEventListener("click", hideError);
+        }
+
+        if (el.btnCopyResult) {
+            el.btnCopyResult.addEventListener("click", function () {
+                copyText(lastResult ? lastResult.result : "", "Hasil disalin.");
+            });
+        }
+
+        if (el.btnCopyLatex) {
+            el.btnCopyLatex.addEventListener("click", function () {
+                copyText(lastResult ? lastResult.latex : "", "LaTeX disalin.");
+            });
+        }
+
+        if (el.btnReuseResult) {
+            el.btnReuseResult.addEventListener("click", function () {
+                if (lastResult && lastResult.result && el.mathInput) {
+                    el.mathInput.value = lastResult.result;
+                    updateInputMeta();
+                    el.mathInput.focus();
+                    showToast("Hasil dimasukkan ke input.");
+                }
+            });
+        }
+
+        if (el.historySearch) {
+            el.historySearch.addEventListener("input", function () {
+                renderHistory(el.historySearch.value);
+            });
+        }
+
+        if (el.btnClearHistory) {
+            el.btnClearHistory.addEventListener("click", function () {
+                openConfirm(
+                    "Hapus Riwayat",
+                    "Semua riwayat soal lokal akan dihapus permanen. Lanjutkan?",
+                    function () {
+                        historyItems = [];
+                        saveHistory();
+                        renderHistory("");
+                        showToast("Riwayat dihapus.");
+                    }
+                );
+            });
+        }
+
+        if (el.toggleAutoHistory) {
+            el.toggleAutoHistory.addEventListener("change", function () {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.autoHistory, String(el.toggleAutoHistory.checked));
+                } catch (err) {}
+            });
+        }
+
+        if (el.toggleLivePreview) {
+            el.toggleLivePreview.addEventListener("change", function () {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.livePreview, String(el.toggleLivePreview.checked));
+                } catch (err) {}
+                updateInputMeta();
+            });
+        }
+
+        if (el.btnClearCache) {
+            el.btnClearCache.addEventListener("click", function () {
+                if (hasBridge() && typeof window.AndroidMath.clearCache === "function") {
+                    const ok = window.AndroidMath.clearCache();
+                    showToast(ok ? "Cache engine dibersihkan." : "Gagal membersihkan cache.");
+                } else {
+                    showToast("Cache dibersihkan (mode browser).");
+                }
+            });
+        }
+
+        if (el.modalCancel) {
+            el.modalCancel.addEventListener("click", closeConfirm);
+        }
+
+        if (el.modalConfirm) {
+            el.modalConfirm.addEventListener("click", function () {
+                const fn = modalCallback;
+                closeConfirm();
+                if (typeof fn === "function") fn();
+            });
+        }
+
+        if (el.confirmModal) {
+            el.confirmModal.addEventListener("click", function (e) {
+                if (e.target === el.confirmModal) closeConfirm();
+            });
+        }
+    }
+
+    function init() {
+        loadPreferences();
+        loadHistory();
+        bindEvents();
+        updateInputMeta();
+        checkEngineStatus();
+        renderHistory("");
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();

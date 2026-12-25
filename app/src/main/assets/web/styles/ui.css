@@ -45,7 +45,7 @@ button:active, button.set-row:active, label.set-row:active { scale:.94; transiti
 .pop button.on { background:var(--accent-soft); color:var(--accent); font-weight:700; }
 
 /* ===== Navigation bar: satu-satunya sumber aturan ===== */
-.bottom-nav { position:fixed; z-index:50; left:0; right:0; margin:0 auto; width:calc(100% - 28px); max-width:440px; bottom:calc(14px + env(safe-area-inset-bottom,0px)); box-sizing:border-box; display:grid; grid-template-columns:repeat(3,1fr); padding:6px; touch-action:none; user-select:none; border-radius:999px; border:1px solid var(--border-strong); background:var(--surface-nav); }
+.bottom-nav { position:fixed; z-index:50; left:0; right:0; margin:0 auto; width:calc(100% - 28px); max-width:440px; bottom:calc(14px + var(--sab,0px)); box-sizing:border-box; display:grid; grid-template-columns:repeat(3,1fr); padding:6px; touch-action:none; user-select:none; border-radius:999px; border:1px solid var(--border-strong); background:var(--surface-nav); }
 .nav-btn { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px; border:0; background:none; color:var(--text-secondary); font:600 .7rem inherit; }
 .nav-btn.active { color:var(--accent); }
 .nav-icon { display:flex; transition:transform .35s cubic-bezier(.22,1.35,.36,1), filter .2s; }
@@ -57,7 +57,7 @@ button:active, button.set-row:active, label.set-row:active { scale:.94; transiti
 [data-nav^="liquid"] .bottom-nav { background:color-mix(in srgb,var(--surface-nav) 62%,transparent); -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%); box-shadow:0 12px 32px rgba(2,6,23,.22), inset 0 1px 0 rgba(255,255,255,.4); }
 [data-nav="liquid-lens"] .bottom-nav.holding .nav-pill::before { transform:scale(1.16,1.34); background:linear-gradient(160deg,rgba(255,255,255,.38),var(--accent-soft) 45%,rgba(255,255,255,.14)); box-shadow:inset 0 2px 3px rgba(255,255,255,.7), inset 0 -3px 6px rgba(255,255,255,.3), 0 8px 20px rgba(2,6,23,.25); }
 [data-nav="liquid-lens"] .nav-btn.lens .nav-icon { transform:scale(1.35) translateY(-1px); }
-[data-nav="md"] .bottom-nav { bottom:0; width:100%; max-width:none; border-radius:0; border-width:1px 0 0; padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)); }
+[data-nav="md"] .bottom-nav { bottom:0; width:100%; max-width:none; border-radius:0; border-width:1px 0 0; padding-bottom:calc(6px + var(--sab,0px)); }
 [data-nav="md"] .nav-pill::before { inset:2px 18% 22px; }
 .nav-fab { display:none; }
 [data-nav="fab"] .bottom-nav { left:auto; right:16px; margin:0; width:auto; display:flex; flex-direction:column; align-items:flex-end; gap:8px; padding:0; border:0; background:none; }
@@ -66,3 +66,27 @@ button:active, button.set-row:active, label.set-row:active { scale:.94; transiti
 [data-nav="fab"] .nav-btn { order:-1; flex-direction:row-reverse; gap:8px; padding:11px 16px; border-radius:999px; background:var(--surface-elevated); border:1px solid var(--border-strong); opacity:0; visibility:hidden; transform:translateY(14px) scale(.8); transform-origin:right bottom; transition:opacity .2s, transform .35s cubic-bezier(.22,1.35,.36,1), visibility .35s; }
 [data-nav="fab"] .bottom-nav.open .nav-btn { opacity:1; visibility:visible; transform:none; }
 body.kb-open .bottom-nav { display:none; }
+
+/* Background penuh satu layer (tanpa background-attachment: fixed yang berat) */
+html { background: var(--bg-base); }
+body, html[data-mode][data-theme] body { background: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--bg-gradient); }
+html[data-mode="dark"][data-theme] body::before { background: radial-gradient(circle at 12% 10%, var(--accent-soft), transparent 45%), #0b1120; }
+html[data-mode="light"][data-theme="glass-dark"] body::before { background: radial-gradient(circle at 12% 10%, var(--accent-soft), transparent 45%), #f2f4fb; }
+.app-header { border-radius: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+
+/* Performa: blur hanya pada bar, keyboard, dan popup */
+.card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 4px 14px rgba(2,6,23,.12); }
+.history-item { content-visibility: auto; contain-intrinsic-size: auto 66px; }
+.history-more { text-align: center; color: var(--accent); font-weight: 700; }
+
+#graph { display: block; width: 100%; height: 260px; touch-action: none; border-radius: var(--radius-btn); background: var(--surface-input); }
+
+/* Animasi masuk */
+@keyframes boot-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+body.boot .app-header, body.boot .tab-view.active > * { animation: boot-in .5s cubic-bezier(.22,1,.36,1) backwards; }
+body.boot .tab-view.active > * { animation-delay: .08s; }
+body.boot .bottom-nav { animation: boot-in .5s .16s cubic-bezier(.22,1,.36,1) backwards; }
+
+/* Teks yang tergulir tidak menabrak jam/baterai */
+body::after { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat, 0px); background: linear-gradient(var(--bg-base) 55%, transparent); z-index: 20; pointer-events: none; }

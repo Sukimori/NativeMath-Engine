@@ -32,7 +32,8 @@ class MathBridge(
     private val context: Context,
     private val webView: WebView,
     private val scope: CoroutineScope,
-    private val onTheme: (String) -> Unit = {}
+    private val onTheme: (String) -> Unit = {},
+    private val onScan: (Boolean) -> Unit = {}
 ) {
 
     companion object {
@@ -116,6 +117,11 @@ class MathBridge(
     fun readClipboard(): String {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         return clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    }
+
+    @JavascriptInterface
+    fun scanText(useCamera: Boolean) {
+        webView.post { onScan(useCamera) }
     }
 
     @JavascriptInterface

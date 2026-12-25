@@ -2,7 +2,17 @@ package com.nativemath.engine
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.json.JSONObject
+import java.io.File
 import android.view.View
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
@@ -31,21 +41,44 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    private var insetScript = ""
+
+    private val cameraLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+            if (saved) recognize(scanUri())
+        }
+
+    private val galleryLauncher =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) recognize(uri)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Buat WebView langsung sebagai layout utama (bisa juga diganti setContentView(R.layout.activity_main))
         webView = WebView(this)
-        // Android 15 memaksa edge-to-edge: beri jarak untuk status bar & navigasi
+        // Edge-to-edge: background web mengisi sampai status bar & bar navigasi
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
         val root = FrameLayout(this)
+        webView.setBackgroundColor(Color.TRANSPARENT)
         root.addView(webView)
         setContentView(root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val b = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                    WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(b.left, b.top, b.right, b.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val density = resources.displayMetrics.density
+            insetScript = "var s=document.documentElement.style;" +
+                "s.setProperty('--sat','${bars.top / density}px');" +
+                "s.setProperty('--sab','${maxOf(bars.bottom, ime.bottom) / density}px');"
+            webView.evaluateJavascript(insetScript, null)
             WindowInsetsCompat.CONSUMED
         }
 
@@ -85,12 +118,17 @@ class MainActivity : AppCompatActivity() {
             context = this,
             webView = webView,
             scope = lifecycleScope,
-            onTheme = ::applySystemBars
+            onTheme = ::applySystemBars,
+            onScan = ::startScan
         )
         webView.addJavascriptInterface(mathBridge, MathBridge.JS_INTERFACE_NAME)
 
         // Pastikan tautan luar tidak membuka web di luar assets lokal
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                view?.evaluateJavascript(insetScript, null)
+            }
+
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
                 request: WebResourceRequest?
@@ -112,6 +150,44 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         }
+    }
+
+    private fun startScan(useCamera: Boolean) {
+        try {
+            if (useCamera) {
+                cameraLauncher.launch(scanUri())
+            } else {
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot open camera or gallery", e)
+            sendScan("", "Camera or gallery is not available.")
+        }
+    }
+
+    private fun scanUri(): Uri =
+        FileProvider.getUriForFile(this, "$packageName.files", File(cacheDir, "scan.jpg"))
+
+    /** OCR offline dengan model ML Kit yang dibundel di APK. */
+    private fun recognize(uri: Uri) {
+        try {
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            recognizer.process(InputImage.fromFilePath(this, uri))
+                .addOnSuccessListener { sendScan(it.text, "") }
+                .addOnFailureListener { sendScan("", "Could not read the image.") }
+                .addOnCompleteListener { recognizer.close() }
+        } catch (e: Exception) {
+            Log.w(TAG, "OCR failed", e)
+            sendScan("", "Could not open the image.")
+        }
+    }
+
+    private fun sendScan(text: String, error: String) {
+        webView.evaluateJavascript(
+            "window.onScanResult(${JSONObject.quote(text)}, ${JSONObject.quote(error)})", null
+        )
     }
 
     private fun applySystemBars(theme: String) {

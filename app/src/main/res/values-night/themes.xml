@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.NativeMath" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/launch_bg</item>
+    </style>
+    <color name="launch_bg">#0B1120</color>
+</resources>

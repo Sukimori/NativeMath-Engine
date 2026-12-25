@@ -39,7 +39,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const key = row.dataset.pick, hit = OPTIONS[key].find(function (o) { return o[0] === prefs[key]; });
             row.querySelector(".set-val").textContent = hit ? hit[1] : "";
         });
-        $("#theme-icon").textContent = mode === "dark" ? "🌙" : "☀️";
+        $("#theme-icon").innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="' + (mode === "dark"
+            ? "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"
+            : "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5") + '"/></svg>';
         $("#radius").value = r;
         $("#radius-val").textContent = r + "px";
         $("#toggle-particles").checked = prefs.particles;
@@ -221,7 +223,7 @@ document.addEventListener("DOMContentLoaded", function () {
         cancelAnimationFrame(raf); raf = 0;
         canvas.width = innerWidth; canvas.height = innerHeight; // resolusi 1x agar ringan
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (!prefs.particles || still.matches || document.hidden) return;
+        if (!prefs.particles || still.matches || document.hidden || document.body.dataset.tab === "history") return;
         const count = Math.min(40, Math.round(innerWidth * innerHeight / 14000));
         dots = Array.from({ length: count }, function () {
             return { x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: 2 + Math.random() * 5, v: 0.4 + Math.random() * 0.8 };
@@ -254,6 +256,36 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     document.addEventListener("visibilitychange", particles);
     addEventListener("resize", particles);
+    let onHistory = false;
+    document.addEventListener("tabchange", function () {
+        const now = document.body.dataset.tab === "history";
+        if (now !== onHistory) { onHistory = now; particles(); }
+    });
+
+    // ---------- Scan teks matematika ----------
+    $("#btn-scan").addEventListener("click", function () {
+        if (!bridge || !bridge.scanText) return popup("Scanning works in the Android app.", [{ label: "Close" }], true);
+        popup("Scan one line of printed math", [
+            { label: "Take a photo", run: function () { bridge.scanText(true); } },
+            { label: "Choose from gallery", run: function () { bridge.scanText(false); } },
+            { label: "Cancel" }
+        ]);
+    });
+    window.onScanResult = function (text, error) {
+        const lines = String(text).split("\n").map(function (l) {
+            return l.trim().replace(/[—–−]/g, "-").replace(/[×✕]/g, "*").replace(/÷/g, "/")
+                .replace(/([a-z)])\s?([2-9])(?![\d.])/g, "$1^$2");  // "x2" hasil OCR = x²
+        }).filter(Boolean);
+        if (!lines.length) return popup(error || "No text found. Try a closer, sharper photo.", [{ label: "Close" }], true);
+        const input = $("#math-input");
+        input.value = lines.join("; ").slice(0, 512);
+        input.dispatchEvent(new Event("input"));
+        window.NM.showToast("Check the scanned text, then tap Solve.");
+    };
+
+    // Animasi masuk sekali saat aplikasi dibuka
+    document.body.classList.add("boot");
+    setTimeout(function () { document.body.classList.remove("boot"); }, 900);
 
     apply();
     window.NM.switchTab("solver");

@@ -33,6 +33,7 @@ namespace NativeMath {
         std::string latex;
         std::string error;
         std::vector<std::string> steps;
+        std::vector<std::string> plots;
     };
 
     /**

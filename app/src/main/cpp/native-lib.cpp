@@ -96,6 +96,10 @@ Java_com_nativemath_engine_engine_MathEngine_evaluateExpression(
     for (const auto& s : out.steps) {
         steps += (steps.empty() ? "\"" : ",\"") + escapeJson(s) + "\"";
     }
-    json.insert(json.size() - 1, ",\"steps\":[" + steps + "]");
+    std::string plots;
+    for (const auto& p : out.plots) {
+        plots += (plots.empty() ? "\"" : ",\"") + escapeJson(p) + "\"";
+    }
+    json.insert(json.size() - 1, ",\"steps\":[" + steps + "],\"plots\":[" + plots + "]");
     return env->NewStringUTF(json.c_str());
 }

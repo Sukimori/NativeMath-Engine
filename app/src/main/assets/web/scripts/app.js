@@ -147,8 +147,8 @@
             .replace(/×|·/g, "*")
             .replace(/÷/g, "/")
             .replace(/−/g, "-")
-            .replace(/√\(/g, "sqrt(")
-            .replace(/√(\d+)/g, "sqrt($1)")
+            .replace(/√/g, "sqrt ")
+            .replace(/→/g, "->")
             .replace(/π/g, "pi")
             .replace(/∞/g, "oo");
     }
@@ -201,14 +201,16 @@
         const entering = document.getElementById("view-" + tabName);
         if (from !== to && entering.animate) {
             entering.animate([
-                { opacity: 0, transform: "translateX(" + (to > from ? 36 : -36) + "px)", filter: "blur(8px)" },
-                { opacity: 1, transform: "none", filter: "blur(0)" }
-            ], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
+                { opacity: 0, transform: "translateX(" + (to > from ? 24 : -24) + "px)" },
+                { opacity: 1, transform: "none" }
+            ], { duration: 220, easing: "cubic-bezier(.22,1,.36,1)" });
         }
 
         if (tabName === "history") {
-            renderHistory(el.historySearch ? el.historySearch.value : "");
+            requestAnimationFrame(function () { renderHistory(el.historySearch ? el.historySearch.value : ""); });
         }
+        document.body.dataset.tab = tabName;
+        document.dispatchEvent(new Event("tabchange"));
     }
 
     function insertAtCursor(text) {
@@ -247,7 +249,7 @@
     const KEYS = {
         "123": "7 8 9 ÷ ( ) 4 5 6 × x y 1 2 3 − x²:² xⁿ:^( 0 . = + √:√( π",
         "f(x)": "f(x)= g(x)= x y = ; sin:sin( cos:cos( tan:tan( ln:ln( log:log( √:√( asin:asin( acos:acos( atan:atan( eˣ:exp( |x|:abs( e:E ( ) xⁿ:^( , π +",
-        "∫ d/dx": "d/dx:diff( ∫:integrate( lim:limit( expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + − × ÷ π ∞ 0 1 2 √:√( sin:sin( cos:cos(",
+        "∫ d/dx": "d/dx:diff(‸) ∫:integrate(‸) lim:limit(‸,x->0) expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + − × ÷ π ∞ 0 1 2 √:√( sin:sin( cos:cos(",
         "abc": "x y z t a b c d k m n p q r s u v w ( ) , ; = f(x)="
     };
     const kbd = document.getElementById("keyboard");
@@ -300,7 +302,15 @@
                 const pos = Math.max(0, input.selectionStart + (action === "left" ? -1 : 1));
                 input.focus();
                 input.setSelectionRange(pos, pos);
-            } else if (input.value.length + b.dataset.insert.length <= 512) insertAtCursor(b.dataset.insert);
+            } else if (input.value.length + b.dataset.insert.length <= 512) {
+                // "‸" menandai posisi kursor di dalam template
+                const text = b.dataset.insert, mark = text.indexOf("‸");
+                insertAtCursor(text.replace("‸", ""));
+                if (mark >= 0) {
+                    const p = input.selectionStart - (text.length - 1 - mark);
+                    input.setSelectionRange(p, p);
+                }
+            }
         });
         el.mathInput.addEventListener("focus", openKeyboard);
         el.mathInput.addEventListener("click", openKeyboard);
@@ -395,6 +405,8 @@
         saveHistory();
     }
 
+    let historySignature = null, historyShown = 0;
+
     function renderHistory(filterText) {
         if (!el.historyList) return;
         const query = (filterText || "").trim().toLowerCase();
@@ -406,6 +418,10 @@
             );
         });
 
+        const signature = query + "|" + filtered.length + "|" + (filtered[0] ? filtered[0].input + filtered[0].time : "");
+        if (signature === historySignature) return;
+        historySignature = signature;
+        historyShown = 0;
         el.historyList.innerHTML = "";
         if (filtered.length === 0) {
             const emptyLi = document.createElement("li");
@@ -415,7 +431,9 @@
             return;
         }
 
-        filtered.forEach(function (item) {
+        const more = function () {
+        const batch = document.createDocumentFragment();
+        filtered.slice(historyShown, historyShown + 20).forEach(function (item) {
             const li = document.createElement("li");
             li.className = "history-item";
 
@@ -442,8 +460,19 @@
                 solveExpression();
             });
 
-            el.historyList.appendChild(li);
+            batch.appendChild(li);
         });
+        historyShown += 20;
+        el.historyList.appendChild(batch);
+        if (historyShown < filtered.length) {
+            const li = document.createElement("li");
+            li.className = "history-item history-more";
+            li.textContent = "Show more (" + (filtered.length - historyShown) + ")";
+            li.addEventListener("click", function () { li.remove(); more(); });
+            el.historyList.appendChild(li);
+        }
+        };
+        more();
     }
 
     function copyText(text, successMsg) {
@@ -523,6 +552,8 @@
             el.stepsCard.classList.add("hidden");
         }
 
+        if (window.showGraph) window.showGraph(data.plots || []);
+
         addToHistory({
             input: data.originalInput || "",
             result: data.result || "",
@@ -539,6 +570,7 @@
 
         closeKeyboard();
         hideError();
+        if (window.showGraph) window.showGraph([]);
         setLoading(true);
 
         if (hasBridge() && typeof window.AndroidMath.solveAsync === "function") {

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <regex>
+#include "Preprocess.h"
 #include <exception>
 #include <set>
 
@@ -23,6 +24,7 @@
 #include <symengine/simplify.h>
 #include <symengine/solve.h>
 #include <symengine/visitor.h>
+#include <symengine/functions.h>
 #include <symengine/symbol.h>
 #include <symengine/basic.h>
 #endif
@@ -41,6 +43,17 @@ std::string texOf(const SymEngine::Basic& b) {
 }
 } // namespace
 #endif
+
+#include "Steps.inc"
+
+namespace {
+std::string number(double v) {
+    if (std::fabs(v) < 1e-7) v = 0;
+    char buf[40];
+    std::snprintf(buf, sizeof buf, "%.7g", v);
+    return buf;
+}
+} // namespace
 
 // =============================================================================
 // UTILITAS STRING & VALIDASI
@@ -208,10 +221,26 @@ SolveOutput ExpressionSolver::handleEquation(const std::string& expr) {
     out.steps.push_back("Original equation: " + lhsStr + " = " + rhsStr);
     out.steps.push_back("Move all terms to the left side: " + SymEngine::str(*diffExpr) + " = 0");
 
-    auto solutionSet = SymEngine::solve(diffExpr, varSym);
+    std::vector<Num> coeff;
+    const bool poly = integerCoefficients(diffExpr, varSym, coeff);
+    if (poly) factorSteps(coeff, out.detectedVariable, out.steps);
+    out.plots.push_back(SymEngine::str(*diffExpr));
     out.success = true;
-    out.result = SymEngine::str(*solutionSet);
-    out.latex = out.detectedVariable + " \\in " + texOf(*solutionSet);
+    try {
+        if (!poly && SymEngine::free_symbols(*diffExpr).size() == 1) throw std::runtime_error("numeric");
+        auto solutionSet = SymEngine::solve(diffExpr, varSym);
+        out.result = SymEngine::str(*solutionSet);
+        if (out.result.find('|') != std::string::npos && out.result.find('{') == 0) throw std::runtime_error("numeric");
+        out.latex = out.detectedVariable + " \\in " + texOf(*solutionSet);
+    } catch (const std::exception&) {
+        const auto roots = numericRoots(diffExpr, varSym);
+        if (roots.empty()) throw std::runtime_error("No real solution found in [-100, 100].");
+        out.result.clear();
+        for (double r : roots) out.result += (out.result.empty() ? "" : ", ") + number(r);
+        out.latex = out.detectedVariable + " \\approx " + out.result;
+        out.result = out.detectedVariable + " ≈ " + out.result;
+        out.steps.push_back("No closed form: roots found numerically in [-100, 100]");
+    }
     out.steps.push_back("Solutions for " + out.detectedVariable + ": " + out.result);
 #else
     out.success = true;
@@ -250,6 +279,7 @@ SolveOutput ExpressionSolver::handleDifferentiate(const std::string& inside) {
     out.steps.push_back("Function: f(" + varName + ") = " + targetExpr);
     out.steps.push_back("Differentiate with respect to " + varName);
     out.steps.push_back("Derivative: " + out.result);
+    out.plots = {SymEngine::str(*parsed), out.result};
 #else
     out.success = true;
     out.result = "[Stub Derivative] d/d" + varName + "(" + targetExpr + ")";
@@ -295,6 +325,17 @@ SolveOutput ExpressionSolver::handleFactor(const std::string& inside) {
     out.detectedVariable = detectPrimaryVariable(inside);
 
 #ifdef HAS_SYMENGINE
+    {
+        std::vector<Num> coeff;
+        if (integerCoefficients(SymEngine::parse(inside), SymEngine::symbol(out.detectedVariable), coeff)) {
+            out.result = factorSteps(coeff, out.detectedVariable, out.steps);
+            out.latex = texOf(*SymEngine::parse(inside)) + " = " + std::regex_replace(out.result, std::regex("\\*"), "");
+            out.latex = std::regex_replace(out.latex, std::regex(R"(\^(\d+))"), "^{$1}");
+            out.plots.push_back(SymEngine::str(*SymEngine::parse(inside)));
+            out.success = true;
+            return out;
+        }
+    }
     auto parsed = SymEngine::parse(inside);
     auto simplified = SymEngine::simplify(parsed);
 
@@ -384,15 +425,15 @@ Ex antiderivative(const Ex& f, const RCP<const Symbol>& x, std::vector<std::stri
         steps.push_back("Trigonometric integral of " + str(*f));
         return is_a<Sin>(*f) ? div(neg(cos(u)), a) : div(sin(u), a);
     }
+    if (is_a<Log>(*f) || is_a<Tan>(*f)) {
+        Ex u = f->get_args()[0];
+        Ex a = slope(u, x);
+        steps.push_back("Standard integral of " + str(*f));
+        return is_a<Log>(*f) ? div(sub(mul(u, log(u)), u), a) : div(neg(log(abs(cos(u)))), a);
+    }
     throw std::runtime_error("This integral form is not supported yet.");
 }
 
-std::string number(double v) {
-    if (std::fabs(v) < 1e-7) v = 0;
-    char buf[40];
-    std::snprintf(buf, sizeof buf, "%.7g", v);
-    return buf;
-}
 } // namespace
 #endif
 
@@ -406,6 +447,30 @@ SolveOutput ExpressionSolver::handleIntegrate(const std::string& inside) {
     out.detectedVariable = (args.size() == 2 || args.size() == 4) ? args[1] : detectPrimaryVariable(args[0]);
 #ifdef HAS_SYMENGINE
     auto x = SymEngine::symbol(out.detectedVariable);
+    out.plots.push_back(SymEngine::str(*SymEngine::parse(args[0])));
+    if (definite) {
+        // Bila tidak ada antiturunan sederhana, pakai aturan Simpson
+        try {
+            std::vector<std::string> ignored;
+            std::vector<std::pair<Ex, Ex>> p;
+            antiderivative(SymEngine::parse(args[0]), x, ignored, p);
+        } catch (const std::exception&) {
+            const Ex f = SymEngine::parse(args[0]);
+            const double a = SymEngine::eval_double(*SymEngine::parse(args[args.size() - 2]));
+            const double b = SymEngine::eval_double(*SymEngine::parse(args.back()));
+            const int n = 1000;
+            const double h = (b - a) / n;
+            double sum = valueAt(f, x, a) + valueAt(f, x, b);
+            for (int i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * valueAt(f, x, a + i * h);
+            const double v = sum * h / 3;
+            if (!std::isfinite(v)) throw std::runtime_error("The integral could not be evaluated.");
+            out.result = "≈ " + number(v);
+            out.latex = "\\approx " + number(v);
+            out.steps.push_back("No simple antiderivative: Simpson's rule with 1000 intervals");
+            out.success = true;
+            return out;
+        }
+    }
     std::vector<std::pair<Ex, Ex>> poles;
     out.steps.push_back("Integrate " + args[0] + " with respect to " + out.detectedVariable);
     Ex F = antiderivative(SymEngine::parse(args[0]), x, out.steps, poles);
@@ -436,40 +501,77 @@ SolveOutput ExpressionSolver::handleLimit(const std::string& inside) {
     out.operation = OperationType::LIMIT;
     std::vector<std::string> args;
     splitTopLevelArgs(inside, args);
-    if (args.size() < 2) {
-        out.error = "Format: limit(f, point), e.g. limit(sin(x)/x, 0)";
-        return out;
+    std::string point = "0";
+    out.detectedVariable = detectPrimaryVariable(args[0]);
+    if (args.size() >= 2) {
+        point = args.back();
+        const auto arrow = point.find("->");
+        if (arrow != std::string::npos) {
+            out.detectedVariable = point.substr(0, arrow);
+            point = point.substr(arrow + 2);
+        } else if (args.size() >= 3) {
+            out.detectedVariable = args[1];
+        }
+    } else {
+        out.steps.push_back("No point given, so using " + out.detectedVariable + " → 0. Write limit(f, x->2) to change it");
     }
-    out.detectedVariable = args.size() >= 3 ? args[1] : detectPrimaryVariable(args[0]);
 #ifdef HAS_SYMENGINE
     auto x = SymEngine::symbol(out.detectedVariable);
     Ex f = SymEngine::parse(args[0]);
-    const std::string point = args.back();
-    double left, right;
-    if (point == "oo" || point == "-oo") {
+    out.plots.push_back(SymEngine::str(*f));
+    out.steps.push_back("Approach " + out.detectedVariable + " → " + point);
+    const bool infinite = point == "oo" || point == "-oo";
+    double l1, l2, r1, r2;  // dua hampiran per sisi: kasar lalu halus
+    double a = 0;
+    if (infinite) {
         const double s = point[0] == '-' ? -1 : 1;
-        // ekstrapolasi Richardson di dua titik jauh
-        left = 2 * valueAt(f, x, s * 2e5) - valueAt(f, x, s * 1e5);
-        right = 2 * valueAt(f, x, s * 2e6) - valueAt(f, x, s * 1e6);
+        l1 = valueAt(f, x, s * 1e3);
+        r1 = valueAt(f, x, s * 2e3);
+        l2 = valueAt(f, x, s * 1e6);
+        r2 = valueAt(f, x, s * 2e6);
     } else {
-        const double a = SymEngine::eval_double(*SymEngine::parse(point)), h = 1e-4;
-        left = 2 * valueAt(f, x, a - h / 2) - valueAt(f, x, a - h);
-        right = 2 * valueAt(f, x, a + h / 2) - valueAt(f, x, a + h);
+        a = SymEngine::eval_double(*SymEngine::parse(point));
+        l1 = valueAt(f, x, a - 1e-3);
+        r1 = valueAt(f, x, a + 1e-3);
+        l2 = valueAt(f, x, a - 1e-6);
+        r2 = valueAt(f, x, a + 1e-6);
     }
-    out.steps.push_back("Approach " + out.detectedVariable + " -> " + point + " numerically");
-    if (!std::isfinite(left) || !std::isfinite(right) ||
-        std::fabs(left - right) > 1e-4 * std::max(1.0, std::fabs(left))) {
-        out.error = "The limit is infinite, does not exist, or cannot be determined.";
+    auto diverges = [](double coarse, double fine) {
+        return std::isinf(fine) || (std::fabs(fine) > 4 && std::fabs(fine) > 1.5 * std::fabs(coarse));
+    };
+    auto done = [&](const std::string& result, const std::string& latex) {
+        out.result = result;
+        out.latex = "\\lim_{" + out.detectedVariable + " \\to " + (infinite ? (point[0] == '-' ? "-\\infty" : "\\infty") : point) + "} = " + latex;
+        out.steps.push_back("Result: " + result);
+        out.success = true;
         return out;
+    };
+    // Substitusi langsung memberi jawaban eksak bila fungsinya kontinu
+    if (!infinite) {
+        try {
+            const Ex exact = f->subs({{x, SymEngine::parse(point)}});
+            const double v = SymEngine::eval_double(*exact);
+            if (std::isfinite(v) && std::fabs(v - (l2 + r2) / 2) < 1e-3 * std::max(1.0, std::fabs(v))) {
+                out.steps.push_back("The function is continuous here: substitute " + out.detectedVariable + " = " + point);
+                return done(SymEngine::str(*exact), texOf(*exact));
+            }
+        } catch (const std::exception&) {
+        }
     }
-    out.result = "≈ " + number((left + right) / 2);
-    out.latex = "\\approx " + number((left + right) / 2);
-    out.steps.push_back("Both sides agree: " + out.result);
-    out.success = true;
+    if (diverges(l1, l2) || diverges(r1, r2)) {
+        if ((l2 > 0) == (r2 > 0)) return done(l2 > 0 ? "∞" : "-∞", l2 > 0 ? "\\infty" : "-\\infty");
+        throw std::runtime_error("The limit does not exist: the two sides go to opposite infinities.");
+    }
+    if (!std::isfinite(l2) || !std::isfinite(r2) || std::fabs(l2 - r2) > 1e-3 * std::max(1.0, std::fabs(l2)))
+        throw std::runtime_error("The limit does not exist or cannot be determined.");
+    double v = (l2 + r2) / 2;
+    if (std::fabs(v - std::round(v * 1000) / 1000) < 2e-5) v = std::round(v * 1000) / 1000;
+    out.steps.push_back("Both sides approach the same value numerically");
+    return done("≈ " + number(v), number(v));
 #else
     out.error = "Limits require SymEngine.";
-#endif
     return out;
+#endif
 }
 
 // Fungsi bernama f(x)=..., dan beberapa bagian dipisah ';'
@@ -490,6 +592,7 @@ SolveOutput ExpressionSolver::handleMulti(const std::vector<std::string>& parts)
     if (names.size() == parts.size() && names.size() <= 2) {
         const auto x = SymEngine::symbol(vars[0]);
         const auto f = SymEngine::parse(bodies[0]);
+        out.plots.push_back(SymEngine::str(*f));
         out.steps.push_back(names[0] + "(" + vars[0] + ") = " + SymEngine::str(*f));
         if (names.size() == 1) {
             const auto d = f->diff(x);
@@ -500,6 +603,7 @@ SolveOutput ExpressionSolver::handleMulti(const std::vector<std::string>& parts)
         } else {
             if (vars[0] != vars[1]) throw std::runtime_error("Both functions must use the same variable.");
             const auto g = SymEngine::parse(bodies[1]);
+            out.plots.push_back(SymEngine::str(*g));
             out.steps.push_back(names[1] + "(" + vars[0] + ") = " + SymEngine::str(*g));
             const auto h = SymEngine::sub(f, g);
             out.steps.push_back("Intersection: set " + SymEngine::str(*h) + " = 0");
@@ -619,6 +723,12 @@ SolveOutput ExpressionSolver::solve(const std::string& rawExpr) {
             }
         }
         if (parts.empty()) throw std::runtime_error("Nothing to solve.");
+        const std::regex head(R"(^\s*([fgh]\s*\(\s*[a-z]\s*\)\s*=)(.+)$)");
+        for (auto& part : parts) {
+            std::smatch m;
+            if (std::regex_match(part, m, head)) part = m[1].str() + normalizeMath(m[2].str());
+            else part = normalizeMath(part);
+        }
         if (parts.size() == 1) expr = parts[0];
 
         if (parts.size() > 1 || std::regex_search(expr, std::regex(R"(^[fgh]\s*\(\s*[a-z]\s*\)\s*=)"))) {
@@ -638,6 +748,19 @@ SolveOutput ExpressionSolver::solve(const std::string& rawExpr) {
             out = handleFactor(inside);
         } else {
             out = handleSimplify(expr);
+#ifdef HAS_SYMENGINE
+            if (out.success) {
+                const auto f = SymEngine::parse(expr);
+                const auto vars = SymEngine::free_symbols(*f);
+                if (vars.size() == 1) {
+                    const auto name = SymEngine::str(**vars.begin());
+                    const auto x = SymEngine::symbol(name);
+                    std::vector<Num> coeff;
+                    if (integerCoefficients(f, x, coeff) && coeff.size() > 2) factorSteps(coeff, name, out.steps);
+                    out.plots.push_back(SymEngine::str(*f));
+                }
+            }
+#endif
         }
 
         out.originalInput = rawExpr;

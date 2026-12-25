@@ -67,11 +67,11 @@ object MathEngine {
             Log.i(TAG, "Native library '$LIBRARY_NAME' berhasil dimuat.")
         } catch (e: UnsatisfiedLinkError) {
             isNativeLoaded = false
-            loadError = "Gagal memuat library native: ${e.message}"
+            loadError = "Failed to load native library: ${e.message}"
             Log.e(TAG, loadError!!, e)
         } catch (e: Exception) {
             isNativeLoaded = false
-            loadError = "Error tidak dikenal saat memuat library native: ${e.message}"
+            loadError = "Unknown error while loading native library: ${e.message}"
             Log.e(TAG, loadError!!, e)
         }
     }
@@ -90,7 +90,7 @@ object MathEngine {
     /** Mengambil status engine C++ (misal: "SymEngine Active" atau "Stub Mode") */
     fun checkStatus(): String {
         if (!isNativeLoaded) {
-            return "Native Error: ${loadError ?: "Library tidak tersedia"}"
+            return "Native Error: ${loadError ?: "Library unavailable"}"
         }
         return try {
             getEngineStatus()
@@ -123,7 +123,7 @@ object MathEngine {
                 normalizedInput = "",
                 result = "",
                 latex = "",
-                error = loadError ?: "Mesin native C++ belum siap."
+                error = loadError ?: "The native C++ engine is not ready."
             )
         }
 
@@ -172,7 +172,7 @@ object MathEngine {
                 normalizedInput = normalized,
                 result = "",
                 latex = "",
-                error = "Terjadi kesalahan native: ${e.message ?: "Unknown error"}",
+                error = "Native error: ${e.message ?: "Unknown error"}",
                 executionTimeMs = elapsedMs
             )
         }
@@ -211,13 +211,13 @@ object MathEngine {
      */
     private fun validateExpression(expr: String): String? {
         if (expr.isEmpty()) {
-            return "Masukkan ekspresi matematika terlebih dahulu."
+            return "Enter a math expression first."
         }
         if (expr.length > MAX_INPUT_LENGTH) {
-            return "Ekspresi terlalu panjang (maksimal $MAX_INPUT_LENGTH karakter)."
+            return "Expression too long (max $MAX_INPUT_LENGTH characters)."
         }
         if (!areParenthesesBalanced(expr)) {
-            return "Tanda kurung tidak seimbang. Periksa kembali '(' dan ')'."
+            return "Unbalanced parentheses."
         }
         return null
     }
@@ -266,7 +266,7 @@ object MathEngine {
                 normalizedInput = normalizedInput,
                 result = "",
                 latex = "",
-                error = "Format respons mesin native tidak valid.",
+                error = "Invalid response from the native engine.",
                 executionTimeMs = elapsedMs
             )
         }

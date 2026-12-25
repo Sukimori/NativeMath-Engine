@@ -55,7 +55,7 @@ Java_com_nativemath_engine_engine_MathEngine_getEngineStatus(
 #ifdef HAS_SYMENGINE
     std::string status = "SymEngine Active (Offline Native)";
 #else
-    std::string status = "Stub Mode (SymEngine belum dipasang)";
+    std::string status = "Stub Mode (SymEngine not installed)";
 #endif
     LOGI("Status Engine: %s", status.c_str());
     return env->NewStringUTF(status.c_str());
@@ -73,7 +73,7 @@ Java_com_nativemath_engine_engine_MathEngine_evaluateExpression(
 ) {
     // 1. Validasi input null dari Kotlin
     if (jExpression == nullptr) {
-        std::string json = buildJsonResponse(false, "", "", "Input kosong (null)");
+        std::string json = buildJsonResponse(false, "", "", "Empty input (null)");
         return env->NewStringUTF(json.c_str());
     }
 
@@ -83,7 +83,7 @@ Java_com_nativemath_engine_engine_MathEngine_evaluateExpression(
     env->ReleaseStringUTFChars(jExpression, rawChars);
 
     if (exprStr.empty()) {
-        std::string json = buildJsonResponse(false, "", "", "Ekspresi matematika tidak boleh kosong");
+        std::string json = buildJsonResponse(false, "", "", "The expression cannot be empty");
         return env->NewStringUTF(json.c_str());
     }
 

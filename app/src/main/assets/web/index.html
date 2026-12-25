@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="glass-dark">
+<html lang="en" data-theme="glass-dark">
 <head>
     <meta charset="UTF-8" />
     <meta
@@ -35,7 +35,7 @@
                     <div class="status-row">
                         <span id="engine-status-dot" class="status-dot status-loading" aria-hidden="true"></span>
                         <span id="engine-status" class="status-text" role="status" aria-live="polite">
-                            Memuat engine...
+                            Loading engine...
                         </span>
                     </div>
                 </div>
@@ -46,8 +46,8 @@
                     id="btn-quick-theme"
                     class="icon-btn"
                     type="button"
-                    aria-label="Ganti tema tampilan"
-                    title="Ganti Tema"
+                    aria-label="Change theme"
+                    title="Change Theme"
                 >
                     <span id="theme-icon" aria-hidden="true">🌙</span>
                 </button>
@@ -70,9 +70,9 @@
                 <!-- Kartu Input -->
                 <div class="card input-card">
                     <div class="card-header">
-                        <label for="math-input" class="section-label">Ekspresi Matematika</label>
-                        <button id="btn-paste" class="text-btn" type="button" title="Tempel dari clipboard">
-                            Tempel
+                        <label for="math-input" class="section-label">Math Expression</label>
+                        <button id="btn-paste" class="text-btn" type="button" title="Paste from clipboard">
+                            Paste
                         </button>
                     </div>
 
@@ -82,7 +82,7 @@
                             class="math-textarea"
                             rows="3"
                             maxlength="512"
-                            placeholder="Contoh: 2*x + 5 = 15 atau (x + 2)^2"
+                            placeholder="e.g. 2*x + 5 = 15 or f(x)=x^2; g(x)=x+2"
                             inputmode="none"
                             autocomplete="off"
                             autocapitalize="off"
@@ -95,32 +95,34 @@
 
                     <div class="input-meta">
                         <span id="input-hint" class="meta-text">
-                            Ketuk kotak untuk membuka keyboard matematika.
+                            Tap to open the math keyboard. Separate with ;
                         </span>
                         <span id="char-counter" class="meta-text">0/512</span>
                     </div>
 
                     <!-- Pratinjau Rumus Real-Time -->
                     <div id="live-preview-box" class="live-preview hidden" aria-live="polite">
-                        <span class="preview-tag">Pratinjau</span>
+                        <span class="preview-tag">Preview</span>
                         <div id="live-preview-content" class="preview-content"></div>
                     </div>
 
                     <!-- Contoh Soal Cepat -->
-                    <div class="examples-row" aria-label="Contoh soal cepat">
-                        <span class="examples-label">Contoh:</span>
+                    <div class="examples-row" aria-label="Quick examples">
+                        <span class="examples-label">Try:</span>
                         <button type="button" class="chip-btn" data-example="2*x + 5 = 15">2x + 5 = 15</button>
                         <button type="button" class="chip-btn" data-example="(x + 3)^2">(x+3)^2</button>
                         <button type="button" class="chip-btn" data-example="sqrt(144) + 5^2">√144 + 5²</button>
                         <button type="button" class="chip-btn" data-example="sin(pi/2)">sin(π/2)</button>
+                        <button type="button" class="chip-btn" data-example="f(x)=x^2; g(x)=x+2">f(x), g(x)</button>
+                        <button type="button" class="chip-btn" data-example="x+y=3; x-y=1">System</button>
                     </div>
 
                     <!-- Tombol Aksi Utama -->
                     <div class="action-row">
-                        <button id="btn-clear" class="btn btn-secondary" type="button">Bersihkan</button>
+                        <button id="btn-clear" class="btn btn-secondary" type="button">Clear</button>
                         <button id="btn-solve" class="btn btn-primary" type="button">
                             <span id="solve-spinner" class="spinner hidden" aria-hidden="true"></span>
-                            <span id="solve-btn-text">Selesaikan</span>
+                            <span id="solve-btn-text">Solve</span>
                         </button>
                     </div>
                 </div>
@@ -128,14 +130,14 @@
                 <!-- Kartu Loading (Saat Native Sedang Menghitung) -->
                 <div id="loading-card" class="card loading-card hidden" role="status" aria-live="polite">
                     <div class="spinner" aria-hidden="true"></div>
-                    <span>Memproses ekspresi di mesin native...</span>
+                    <span>Solving on the native engine...</span>
                 </div>
 
                 <!-- Kartu Error -->
                 <div id="error-card" class="card error-card hidden" role="alert">
                     <div class="card-header">
-                        <span class="error-title">Terjadi Kesalahan</span>
-                        <button id="btn-dismiss-error" class="text-btn" type="button">Tutup</button>
+                        <span class="error-title">Something Went Wrong</span>
+                        <button id="btn-dismiss-error" class="text-btn" type="button">Close</button>
                     </div>
                     <p id="error-message" class="error-text"></p>
                 </div>
@@ -144,7 +146,7 @@
                 <div id="result-card" class="card result-card hidden" aria-live="polite">
                     <div class="card-header">
                         <div class="result-title-group">
-                            <span class="section-label">Hasil Penyelesaian</span>
+                            <span class="section-label">Result</span>
                             <span id="cache-badge" class="pill-badge hidden">Cache</span>
                         </div>
                         <span id="exec-time" class="meta-text">0 ms</span>
@@ -152,7 +154,7 @@
 
                     <!-- Input yang dinormalisasi -->
                     <div class="normalized-row">
-                        <span class="meta-text">Diproses:</span>
+                        <span class="meta-text">Input:</span>
                         <code id="normalized-output" class="normalized-code"></code>
                     </div>
 
@@ -164,17 +166,17 @@
 
                     <!-- Aksi Hasil -->
                     <div class="result-actions">
-                        <button id="btn-copy-result" class="btn btn-small" type="button">Salin Hasil</button>
-                        <button id="btn-copy-latex" class="btn btn-small" type="button">Salin LaTeX</button>
-                        <button id="btn-reuse-result" class="btn btn-small" type="button">Pakai Lagi</button>
+                        <button id="btn-copy-result" class="btn btn-small" type="button">Copy Result</button>
+                        <button id="btn-copy-latex" class="btn btn-small" type="button">Copy LaTeX</button>
+                        <button id="btn-reuse-result" class="btn btn-small" type="button">Reuse</button>
                     </div>
                 </div>
 
                 <!-- Kartu Langkah Step-by-Step (Siap diisi oleh engine nanti) -->
                 <div id="steps-card" class="card steps-card hidden">
                     <div class="card-header">
-                        <span class="section-label">Langkah Penyelesaian</span>
-                        <span id="steps-count" class="meta-text">0 langkah</span>
+                        <span class="section-label">Solution Steps</span>
+                        <span id="steps-count" class="meta-text">0 steps</span>
                     </div>
                     <ol id="steps-list" class="steps-list"></ol>
                 </div>
@@ -191,9 +193,9 @@
             >
                 <div class="card">
                     <div class="card-header">
-                        <span class="section-label">Riwayat Lokal</span>
+                        <span class="section-label">Local History</span>
                         <button id="btn-clear-history" class="text-btn text-danger" type="button">
-                            Hapus Semua
+                            Clear All
                         </button>
                     </div>
 
@@ -202,13 +204,13 @@
                             id="history-search"
                             type="search"
                             class="search-input"
-                            placeholder="Cari riwayat soal..."
+                            placeholder="Search history..."
                             autocomplete="off"
                         />
                     </div>
 
                     <ul id="history-list" class="history-list">
-                        <li class="history-empty">Belum ada perhitungan tersimpan.</li>
+                        <li class="history-empty">No saved calculations yet.</li>
                     </ul>
                 </div>
             </section>
@@ -225,9 +227,9 @@
                 <!-- Pilihan Tema -->
                 <div class="card">
                     <div class="card-header">
-                        <span class="section-label">Tema Tampilan</span>
+                        <span class="section-label">Theme</span>
                     </div>
-                    <div class="theme-grid" role="radiogroup" aria-label="Pilih tema aplikasi">
+                    <div class="theme-grid" role="radiogroup" aria-label="Choose app theme">
                         <button type="button" class="theme-option active" data-set-theme="glass-dark">
                             <span class="theme-swatch swatch-glass"></span>
                             <span class="theme-name">Glass Dark</span>
@@ -246,13 +248,13 @@
                 <!-- Preferensi -->
                 <div class="card">
                     <div class="card-header">
-                        <span class="section-label">Preferensi</span>
+                        <span class="section-label">Preferences</span>
                     </div>
 
                     <div class="setting-item">
                         <div class="setting-info">
-                            <span class="setting-title">Simpan Riwayat Otomatis</span>
-                            <span class="setting-desc">Simpan setiap soal berhasil di perangkat ini.</span>
+                            <span class="setting-title">Auto-save History</span>
+                            <span class="setting-desc">Keep every solved problem on this device.</span>
                         </div>
                         <label class="switch">
                             <input id="toggle-auto-history" type="checkbox" checked />
@@ -262,8 +264,8 @@
 
                     <div class="setting-item">
                         <div class="setting-info">
-                            <span class="setting-title">Pratinjau Rumus Otomatis</span>
-                            <span class="setting-desc">Tampilkan pratinjau KaTeX saat mengetik.</span>
+                            <span class="setting-title">Live Formula Preview</span>
+                            <span class="setting-desc">Show a KaTeX preview while typing.</span>
                         </div>
                         <label class="switch">
                             <input id="toggle-live-preview" type="checkbox" checked />
@@ -273,23 +275,20 @@
 
                     <div class="setting-item">
                         <div class="setting-info">
-                            <span class="setting-title">Bersihkan Cache Engine</span>
-                            <span class="setting-desc">Kosongkan cache perhitungan di memori RAM.</span>
+                            <span class="setting-title">Clear Engine Cache</span>
+                            <span class="setting-desc">Empty the in-memory result cache.</span>
                         </div>
-                        <button id="btn-clear-cache" class="btn btn-small" type="button">Bersihkan</button>
+                        <button id="btn-clear-cache" class="btn btn-small" type="button">Clear</button>
                     </div>
                 </div>
 
-                <!-- Tentang Aplikasi -->
+                <!-- About -->
                 <div class="card about-card">
-                    <div class="card-header">
-                        <span class="section-label">Tentang</span>
-                    </div>
-                    <p class="about-text">
-                        <strong>NativeMath-Engine</strong> adalah pemecah soal matematika 100% offline berbasis
-                        Kotlin, C++ (SymEngine via JNI), dan antarmuka WebView lokal.
-                    </p>
-                    <p id="settings-engine-info" class="meta-text">Engine: Memeriksa...</p>
+                    <div class="card-header"><span class="section-label">About App</span></div>
+                    <p class="about-text"><strong>NativeMath-Engine</strong>: an offline native symbolic math solver powered by SymEngine and C++ NDK, designed for fast algebraic computation and step-by-step solutions without an internet connection.</p>
+                    <p class="about-text"><strong>Created by:</strong> Sukimori<br />GitHub: https://github.com/Sukimori</p>
+                    <p class="about-text"><strong>Built with:</strong> SymEngine · Boost Multiprecision · C++17 (Android NDK) · Kotlin &amp; WebView · KaTeX</p>
+                    <p id="settings-engine-info" class="meta-text">Engine: Checking...</p>
                 </div>
             </section>
         </main>
@@ -297,7 +296,8 @@
         <!-- ===============================================================
              NAVIGASI BAWAH (BOTTOM NAV)
              =============================================================== -->
-        <nav class="bottom-nav" role="tablist" aria-label="Navigasi utama">
+        <nav class="bottom-nav" role="tablist" aria-label="Main navigation">
+            <span class="nav-pill" aria-hidden="true"></span>
             <button
                 id="nav-solver"
                 class="nav-btn active"
@@ -320,14 +320,14 @@
                 data-tab="history"
             >
                 <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span>
-                <span class="nav-label">Riwayat</span>
+                <span class="nav-label">History</span>
             </button>
             <button id="nav-settings" class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings">
                 <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg></span>
-                <span class="nav-label">Pengaturan</span>
+                <span class="nav-label">Settings</span>
             </button>
         </nav>
-        <div id="keyboard" class="keyboard hidden" aria-label="Keyboard matematika"></div>
+        <div id="keyboard" class="keyboard" aria-label="Math keyboard"></div>
     </div>
     <div id="toast" class="toast hidden" role="status"></div>
     <div id="confirm-modal" class="modal-overlay hidden">
@@ -335,8 +335,8 @@
             <h2 id="modal-title" class="modal-title"></h2>
             <p id="modal-desc" class="modal-desc"></p>
             <div class="modal-actions">
-                <button id="modal-cancel" class="btn btn-secondary" type="button">Batal</button>
-                <button id="modal-confirm" class="btn btn-primary" type="button">Lanjutkan</button>
+                <button id="modal-cancel" class="btn btn-secondary" type="button">Cancel</button>
+                <button id="modal-confirm" class="btn btn-primary" type="button">Continue</button>
             </div>
         </div>
     </div>

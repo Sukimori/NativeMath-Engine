@@ -62,6 +62,7 @@ namespace NativeMath {
         static SolveOutput handleFactor(const std::string& inside);
         static SolveOutput handleIntegrate(const std::string& inside);
         static SolveOutput handleLimit(const std::string& inside);
+        static SolveOutput handleMulti(const std::vector<std::string>& parts);
         static SolveOutput handleSimplify(const std::string& expr);
     };
 

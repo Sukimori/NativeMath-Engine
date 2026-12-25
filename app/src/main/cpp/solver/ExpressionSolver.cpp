@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <regex>
 #include <exception>
 #include <set>
 
@@ -21,11 +22,25 @@
 #include <symengine/printers/latex.h>
 #include <symengine/simplify.h>
 #include <symengine/solve.h>
+#include <symengine/visitor.h>
 #include <symengine/symbol.h>
 #include <symengine/basic.h>
 #endif
 
 namespace NativeMath {
+
+#ifdef HAS_SYMENGINE
+namespace {
+// Perbaiki LaTeX SymEngine agar valid di KaTeX
+std::string texOf(const SymEngine::Basic& b) {
+    std::string s = SymEngine::latex(b);
+    s = std::regex_replace(s, std::regex(R"(\\left\{)"), "\\left\\{");
+    s = std::regex_replace(s, std::regex(R"(\\right\})"), "\\right\\}");
+    s = std::regex_replace(s, std::regex(R"(\boo\b)"), "\\infty");
+    return std::regex_replace(s, std::regex(R"(\bj\b)"), "i");
+}
+} // namespace
+#endif
 
 // =============================================================================
 // UTILITAS STRING & VALIDASI
@@ -65,14 +80,14 @@ bool ExpressionSolver::areParenthesesBalanced(const std::string& str) {
 
 std::string ExpressionSolver::operationToString(OperationType op) {
     switch (op) {
-        case OperationType::SIMPLIFY:       return "Penyederhanaan";
-        case OperationType::SOLVE_EQUATION: return "Persamaan Aljabar";
-        case OperationType::DIFFERENTIATE:  return "Turunan (Diferensial)";
-        case OperationType::EXPAND:         return "Ekspansi Aljabar";
-        case OperationType::FACTOR:         return "Faktorisasi";
+        case OperationType::SIMPLIFY:       return "Simplification";
+        case OperationType::SOLVE_EQUATION: return "Algebraic Equation";
+        case OperationType::DIFFERENTIATE:  return "Derivative";
+        case OperationType::EXPAND:         return "Expansion";
+        case OperationType::FACTOR:         return "Factorization";
         case OperationType::INTEGRATE:      return "Integral";
         case OperationType::LIMIT:          return "Limit";
-        default:                            return "Tidak Dikenal";
+        default:                            return "Unknown";
     }
 }
 
@@ -170,14 +185,14 @@ SolveOutput ExpressionSolver::handleEquation(const std::string& expr) {
 
     if (lhsStr.empty() || rhsStr.empty()) {
         out.success = false;
-        out.error = "Format persamaan tidak lengkap di sekitar tanda '='.";
+        out.error = "Incomplete equation around '='.";
         return out;
     }
 
     // Cek apakah ada lebih dari satu tanda '='
     if (expr.find('=', eqPos + 1) != std::string::npos) {
         out.success = false;
-        out.error = "Hanya satu tanda '=' yang didukung dalam satu persamaan.";
+        out.error = "Only one '=' per equation. Use ';' to separate equations.";
         return out;
     }
 
@@ -189,15 +204,15 @@ SolveOutput ExpressionSolver::handleEquation(const std::string& expr) {
     auto diffExpr = SymEngine::sub(lhs, rhs);
     auto varSym = SymEngine::symbol(out.detectedVariable);
 
-    out.steps.push_back("Identifikasi persamaan dengan variabel: " + out.detectedVariable);
-    out.steps.push_back("Persamaan awal: " + lhsStr + " = " + rhsStr);
-    out.steps.push_back("Pindahkan seluruh suku ke ruas kiri: " + SymEngine::str(*diffExpr) + " = 0");
+    out.steps.push_back("Solve the equation for variable " + out.detectedVariable);
+    out.steps.push_back("Original equation: " + lhsStr + " = " + rhsStr);
+    out.steps.push_back("Move all terms to the left side: " + SymEngine::str(*diffExpr) + " = 0");
 
     auto solutionSet = SymEngine::solve(diffExpr, varSym);
     out.success = true;
     out.result = SymEngine::str(*solutionSet);
-    out.latex = out.detectedVariable + " \\in " + SymEngine::latex(*solutionSet);
-    out.steps.push_back("Selesaikan untuk " + out.detectedVariable + ": " + out.result);
+    out.latex = out.detectedVariable + " \\in " + texOf(*solutionSet);
+    out.steps.push_back("Solutions for " + out.detectedVariable + ": " + out.result);
 #else
     out.success = true;
     out.result = "[Stub Equation] " + lhsStr + " = " + rhsStr;
@@ -231,10 +246,10 @@ SolveOutput ExpressionSolver::handleDifferentiate(const std::string& inside) {
 
     out.success = true;
     out.result = SymEngine::str(*simplified);
-    out.latex = SymEngine::latex(*simplified);
-    out.steps.push_back("Fungsi yang diturunkan: f(" + varName + ") = " + targetExpr);
-    out.steps.push_back("Turunkan terhadap variabel " + varName);
-    out.steps.push_back("Hasil turunan: " + out.result);
+    out.latex = texOf(*simplified);
+    out.steps.push_back("Function: f(" + varName + ") = " + targetExpr);
+    out.steps.push_back("Differentiate with respect to " + varName);
+    out.steps.push_back("Derivative: " + out.result);
 #else
     out.success = true;
     out.result = "[Stub Derivative] d/d" + varName + "(" + targetExpr + ")";
@@ -258,10 +273,10 @@ SolveOutput ExpressionSolver::handleExpand(const std::string& inside) {
 
     out.success = true;
     out.result = SymEngine::str(*expanded);
-    out.latex = SymEngine::latex(*expanded);
-    out.steps.push_back("Ekspresi awal: " + inside);
-    out.steps.push_back("Jabarkan perkalian/pangkat aljabar.");
-    out.steps.push_back("Hasil ekspansi: " + out.result);
+    out.latex = texOf(*expanded);
+    out.steps.push_back("Expression: " + inside);
+    out.steps.push_back("Expand products and powers.");
+    out.steps.push_back("Expanded form: " + out.result);
 #else
     out.success = true;
     out.result = "[Stub Expand] " + inside;
@@ -285,9 +300,9 @@ SolveOutput ExpressionSolver::handleFactor(const std::string& inside) {
 
     out.success = true;
     out.result = SymEngine::str(*simplified);
-    out.latex = SymEngine::latex(*simplified);
-    out.steps.push_back("Ekspresi awal: " + inside);
-    out.steps.push_back("Penyederhanaan ekspresi: " + out.result);
+    out.latex = texOf(*simplified);
+    out.steps.push_back("Expression: " + inside);
+    out.steps.push_back("Simplified: " + out.result);
 #else
     out.success = true;
     out.result = "[Stub Factor] " + inside;
@@ -321,7 +336,7 @@ double valueAt(const Ex& f, const RCP<const Symbol>& x, double v) {
 Ex slope(const Ex& u, const RCP<const Symbol>& x) {
     Ex a = SymEngine::expand(u->diff(x));
     if (!isConst(a, x) || SymEngine::eq(*a, *SymEngine::zero))
-        throw std::runtime_error("Bentuk integral ini belum didukung.");
+        throw std::runtime_error("This integral form is not supported yet.");
     return a;
 }
 
@@ -343,7 +358,7 @@ Ex antiderivative(const Ex& f, const RCP<const Symbol>& x, std::vector<std::stri
             else rest = mul(rest, t);
         }
         if (!eq(*c, *one)) {
-            steps.push_back("Keluarkan konstanta " + str(*c));
+            steps.push_back("Factor out the constant " + str(*c));
             return mul(c, antiderivative(rest, x, steps, poles));
         }
     }
@@ -355,10 +370,10 @@ Ex antiderivative(const Ex& f, const RCP<const Symbol>& x, std::vector<std::stri
             Ex a = slope(b, x);
             if (eval_double(*e) < 0) poles.push_back({b, a});
             if (eq(*e, *minus_one)) {
-                steps.push_back("Gunakan aturan integral 1/u = ln|u|");
+                steps.push_back("Use the rule: integral of 1/u = ln|u|");
                 return div(log(abs(b)), a);
             }
-            steps.push_back("Aturan pangkat untuk " + str(*f));
+            steps.push_back("Power rule for " + str(*f));
             Ex n = add(e, one);
             return div(pow(b, n), mul(a, n));
         }
@@ -366,10 +381,10 @@ Ex antiderivative(const Ex& f, const RCP<const Symbol>& x, std::vector<std::stri
     if (is_a<Sin>(*f) || is_a<Cos>(*f)) {
         Ex u = f->get_args()[0];
         Ex a = slope(u, x);
-        steps.push_back("Integral trigonometri untuk " + str(*f));
+        steps.push_back("Trigonometric integral of " + str(*f));
         return is_a<Sin>(*f) ? div(neg(cos(u)), a) : div(sin(u), a);
     }
-    throw std::runtime_error("Bentuk integral ini belum didukung.");
+    throw std::runtime_error("This integral form is not supported yet.");
 }
 
 std::string number(double v) {
@@ -392,7 +407,7 @@ SolveOutput ExpressionSolver::handleIntegrate(const std::string& inside) {
 #ifdef HAS_SYMENGINE
     auto x = SymEngine::symbol(out.detectedVariable);
     std::vector<std::pair<Ex, Ex>> poles;
-    out.steps.push_back("Integralkan " + args[0] + " terhadap " + out.detectedVariable);
+    out.steps.push_back("Integrate " + args[0] + " with respect to " + out.detectedVariable);
     Ex F = antiderivative(SymEngine::parse(args[0]), x, out.steps, poles);
     if (definite) {
         Ex lo = SymEngine::parse(args[args.size() - 2]), hi = SymEngine::parse(args.back());
@@ -400,17 +415,17 @@ SolveOutput ExpressionSolver::handleIntegrate(const std::string& inside) {
         for (const auto& p : poles) {
             const double root = -valueAt(p.first, x, 0) / SymEngine::eval_double(*p.second);
             if (root >= std::min(a, b) && root <= std::max(a, b))
-                throw std::runtime_error("Integral tak wajar: fungsi tidak terdefinisi di dalam batas.");
+                throw std::runtime_error("Improper integral: undefined inside the bounds.");
         }
-        out.steps.push_back("Antiturunan F = " + SymEngine::str(*F));
+        out.steps.push_back("Antiderivative F = " + SymEngine::str(*F));
         F = SymEngine::sub(F->subs({{x, hi}}), F->subs({{x, lo}}));
-        out.steps.push_back("Hitung F(batas atas) - F(batas bawah)");
+        out.steps.push_back("Evaluate F(upper) - F(lower)");
     }
     out.result = SymEngine::str(*F) + (definite ? "" : " + C");
-    out.latex = SymEngine::latex(*F) + (definite ? "" : " + C");
+    out.latex = texOf(*F) + (definite ? "" : " + C");
     out.success = true;
 #else
-    out.error = "Integral membutuhkan SymEngine.";
+    out.error = "Integration requires SymEngine.";
 #endif
     return out;
 }
@@ -422,7 +437,7 @@ SolveOutput ExpressionSolver::handleLimit(const std::string& inside) {
     std::vector<std::string> args;
     splitTopLevelArgs(inside, args);
     if (args.size() < 2) {
-        out.error = "Format: limit(f, titik), contoh limit(sin(x)/x, 0)";
+        out.error = "Format: limit(f, point), e.g. limit(sin(x)/x, 0)";
         return out;
     }
     out.detectedVariable = args.size() >= 3 ? args[1] : detectPrimaryVariable(args[0]);
@@ -441,18 +456,103 @@ SolveOutput ExpressionSolver::handleLimit(const std::string& inside) {
         left = 2 * valueAt(f, x, a - h / 2) - valueAt(f, x, a - h);
         right = 2 * valueAt(f, x, a + h / 2) - valueAt(f, x, a + h);
     }
-    out.steps.push_back("Dekati " + out.detectedVariable + " -> " + point + " secara numerik");
+    out.steps.push_back("Approach " + out.detectedVariable + " -> " + point + " numerically");
     if (!std::isfinite(left) || !std::isfinite(right) ||
         std::fabs(left - right) > 1e-4 * std::max(1.0, std::fabs(left))) {
-        out.error = "Limit tak hingga, tidak ada, atau tidak dapat ditentukan.";
+        out.error = "The limit is infinite, does not exist, or cannot be determined.";
         return out;
     }
     out.result = "≈ " + number((left + right) / 2);
     out.latex = "\\approx " + number((left + right) / 2);
-    out.steps.push_back("Kedua hampiran cocok, hasil " + out.result);
+    out.steps.push_back("Both sides agree: " + out.result);
     out.success = true;
 #else
-    out.error = "Limit membutuhkan SymEngine.";
+    out.error = "Limits require SymEngine.";
+#endif
+    return out;
+}
+
+// Fungsi bernama f(x)=..., dan beberapa bagian dipisah ';'
+SolveOutput ExpressionSolver::handleMulti(const std::vector<std::string>& parts) {
+    SolveOutput out;
+#ifdef HAS_SYMENGINE
+    const std::regex def(R"(^\s*([fgh])\s*\(\s*([a-z])\s*\)\s*=([^=]+)$)");
+    std::vector<std::string> names, vars, bodies;
+    for (const auto& part : parts) {
+        std::smatch m;
+        if (std::regex_match(part, m, def)) {
+            names.push_back(m[1]); vars.push_back(m[2]); bodies.push_back(trim(m[3]));
+        }
+    }
+    auto finish = [&out](const std::string& r, const std::string& l) {
+        out.result = r; out.latex = l; out.success = true;
+    };
+    if (names.size() == parts.size() && names.size() <= 2) {
+        const auto x = SymEngine::symbol(vars[0]);
+        const auto f = SymEngine::parse(bodies[0]);
+        out.steps.push_back(names[0] + "(" + vars[0] + ") = " + SymEngine::str(*f));
+        if (names.size() == 1) {
+            const auto d = f->diff(x);
+            out.steps.push_back("Derivative: " + names[0] + "'(" + vars[0] + ") = " + SymEngine::str(*d));
+            const auto roots = SymEngine::solve(f, x);
+            out.steps.push_back("Roots of " + names[0] + " = 0: " + SymEngine::str(*roots));
+            finish(SymEngine::str(*roots), vars[0] + " \\in " + texOf(*roots));
+        } else {
+            if (vars[0] != vars[1]) throw std::runtime_error("Both functions must use the same variable.");
+            const auto g = SymEngine::parse(bodies[1]);
+            out.steps.push_back(names[1] + "(" + vars[0] + ") = " + SymEngine::str(*g));
+            const auto h = SymEngine::sub(f, g);
+            out.steps.push_back("Intersection: set " + SymEngine::str(*h) + " = 0");
+            const auto roots = SymEngine::solve(h, x);
+            finish(SymEngine::str(*roots), vars[0] + " \\in " + texOf(*roots));
+            out.steps.push_back("Intersection at " + vars[0] + " in " + out.result);
+        }
+        return out;
+    }
+    if (!names.empty()) throw std::runtime_error("Use either up to two functions, or a system of equations.");
+
+    // Sistem persamaan linear
+    SymEngine::vec_basic eqs;
+    std::set<std::string> found;
+    for (const auto& part : parts) {
+        const auto pos = part.find('=');
+        if (pos == std::string::npos || part.find('=', pos + 1) != std::string::npos)
+            throw std::runtime_error("Each part needs exactly one '='.");
+        eqs.push_back(SymEngine::sub(SymEngine::parse(part.substr(0, pos)), SymEngine::parse(part.substr(pos + 1))));
+        for (const auto& s : SymEngine::free_symbols(*eqs.back())) found.insert(SymEngine::str(*s));
+        out.steps.push_back("Equation: " + trim(part));
+    }
+    if (found.size() != eqs.size() || eqs.size() > 3)
+        throw std::runtime_error("The system needs 2 or 3 equations with the same number of variables.");
+    SymEngine::vec_sym syms;
+    for (const auto& n : found) syms.push_back(SymEngine::symbol(n));
+    // Harus linear: semua turunan parsial konstan, determinan tidak nol
+    std::vector<SymEngine::vec_basic> J(eqs.size());
+    for (size_t i = 0; i < eqs.size(); i++) {
+        for (const auto& s : syms) {
+            const auto d = SymEngine::expand(eqs[i]->diff(s));
+            if (!SymEngine::free_symbols(*d).empty()) throw std::runtime_error("Only linear systems are supported.");
+            J[i].push_back(d);
+        }
+    }
+    std::vector<std::vector<double>> a(J.size());
+    for (size_t i = 0; i < J.size(); i++)
+        for (const auto& v : J[i]) a[i].push_back(SymEngine::eval_double(*v));
+    const double det = a.size() == 2
+        ? a[0][0] * a[1][1] - a[0][1] * a[1][0]
+        : a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+              + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+    if (std::fabs(det) < 1e-12) throw std::runtime_error("The system has no unique solution.");
+    const auto sol = SymEngine::linsolve(eqs, syms);
+    std::string r, l;
+    for (size_t i = 0; i < syms.size(); i++) {
+        r += (i ? ", " : "") + SymEngine::str(*syms[i]) + " = " + SymEngine::str(*sol[i]);
+        l += (i ? ",\\quad " : "") + texOf(*syms[i]) + " = " + texOf(*sol[i]);
+    }
+    out.steps.push_back("Solve the linear system: " + r);
+    finish(r, l);
+#else
+    out.error = "This requires SymEngine.";
 #endif
     return out;
 }
@@ -470,9 +570,9 @@ SolveOutput ExpressionSolver::handleSimplify(const std::string& expr) {
 
     out.success = true;
     out.result = SymEngine::str(*simplified);
-    out.latex = SymEngine::latex(*simplified);
-    out.steps.push_back("Ekspresi awal: " + expr);
-    out.steps.push_back("Bentuk sederhana: " + out.result);
+    out.latex = texOf(*simplified);
+    out.steps.push_back("Expression: " + expr);
+    out.steps.push_back("Simplified form: " + out.result);
 #else
     out.success = true;
     out.result = "[Stub Simplify] " + expr;
@@ -496,20 +596,35 @@ SolveOutput ExpressionSolver::solve(const std::string& rawExpr) {
 
     if (expr.empty()) {
         out.success = false;
-        out.error = "Ekspresi matematika tidak boleh kosong.";
+        out.error = "The expression cannot be empty.";
         return out;
     }
 
     if (!areParenthesesBalanced(expr)) {
         out.success = false;
-        out.error = "Tanda kurung tidak seimbang. Periksa kembali '(' dan ')'.";
+        out.error = "Unbalanced parentheses.";
         return out;
     }
 
     try {
         std::string inside;
 
-        if (expr.find('=') != std::string::npos) {
+        std::vector<std::string> parts;
+        std::string piece;
+        for (char c : expr + ";") {
+            if (c != ';') piece += c;
+            else {
+                if (!trim(piece).empty()) parts.push_back(trim(piece));
+                piece.clear();
+            }
+        }
+        if (parts.empty()) throw std::runtime_error("Nothing to solve.");
+        if (parts.size() == 1) expr = parts[0];
+
+        if (parts.size() > 1 || std::regex_search(expr, std::regex(R"(^[fgh]\s*\(\s*[a-z]\s*\)\s*=)"))) {
+            out = handleMulti(parts);
+            out.normalizedInput = expr;
+        } else if (expr.find('=') != std::string::npos) {
             out = handleEquation(expr);
         } else if (startsWithCommand(expr, "diff", inside)) {
             out = handleDifferentiate(inside);
@@ -529,11 +644,11 @@ SolveOutput ExpressionSolver::solve(const std::string& rawExpr) {
         return out;
     } catch (const std::exception& e) {
         out.success = false;
-        out.error = std::string("Error SymEngine: ") + e.what();
+        out.error = std::string("SymEngine error: ") + e.what();
         return out;
     } catch (...) {
         out.success = false;
-        out.error = "Terjadi kesalahan tidak dikenal pada mesin solver C++.";
+        out.error = "Unknown error in the C++ solver.";
         return out;
     }
 }

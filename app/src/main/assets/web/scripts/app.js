@@ -151,10 +151,85 @@
         const idx = THEMES.indexOf(current);
         const nextTheme = THEMES[(idx + 1) % THEMES.length];
         applyTheme(nextTheme);
-        showToast("Tema diubah: " + nextTheme);
+        showToast("Theme: " + nextTheme);
+    }
+
+    // Teks ASCII SymEngine -> notasi Unicode yang rapi
+    const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+    function pretty(text) {
+        return String(text || "")
+            .replace(/\*\*/g, "^")
+            .replace(/\^\((-?\d+)\)|\^(-?\d+)(?![\d.])/g, function (m, a, b) {
+                return (a || b).split("").map(function (c) { return SUP[c]; }).join("");
+            })
+            .replace(/sqrt\(/g, "√(")
+            .replace(/\bpi\b/g, "π")
+            .replace(/\boo\b/g, "∞")
+            .replace(/\bI\b/g, "i")
+            .replace(/->/g, "→")
+            .replace(/([\d)⁰¹²³⁴-⁹])\s*\*\s*(?=[A-Za-zπ√(])/g, "$1")
+            .replace(/\*/g, "·");
+    }
+
+    // Bentuk yang bisa diketik ulang ke input
+    function reusable(result) {
+        const s = String(result).replace(/ \+ C$/, "").replace(/^≈ /, "");
+        return s.charAt(0) === "{" ? s.slice(1, -1).split(", ")[0] : s;
+    }
+
+    function currentTab() {
+        return document.querySelector(".nav-btn.active").dataset.tab;
+    }
+
+    // Tap, geser, dan tahan-geser untuk pindah tab
+    function bindGestures() {
+        const nav = document.querySelector(".bottom-nav");
+        const main = document.querySelector(".app-main");
+        const tabs = ["solver", "history", "settings"];
+        let navX = null, dragging = false;
+        nav.addEventListener("pointerdown", function (e) { navX = e.clientX; dragging = false; });
+        nav.addEventListener("pointermove", function (e) {
+            if (navX === null) return;
+            if (!dragging && Math.abs(e.clientX - navX) < 8) return;
+            if (!dragging) { dragging = true; nav.setPointerCapture(e.pointerId); }
+            const r = nav.getBoundingClientRect();
+            const i = Math.max(0, Math.min(2, Math.floor((e.clientX - r.left) / r.width * 3)));
+            if (tabs[i] !== currentTab()) switchTab(tabs[i]);
+        });
+        ["pointerup", "pointercancel"].forEach(function (n) {
+            nav.addEventListener(n, function () { navX = null; });
+        });
+
+        let start = null, view = null, dx = 0;
+        main.addEventListener("touchstart", function (e) {
+            start = null;
+            if (e.touches.length !== 1 || e.target.closest("textarea, input, label, .examples-row, .latex-display, .plain-result")) return;
+            start = e.touches[0];
+            view = document.querySelector(".tab-view.active");
+            dx = 0;
+        }, { passive: true });
+        main.addEventListener("touchmove", function (e) {
+            if (!start) return;
+            const x = e.touches[0].clientX - start.clientX, y = e.touches[0].clientY - start.clientY;
+            if (Math.abs(x) < Math.abs(y) * 1.5) return;
+            dx = x;
+            view.style.transform = "translateX(" + dx * 0.35 + "px)";
+        }, { passive: true });
+        ["touchend", "touchcancel"].forEach(function (n) {
+            main.addEventListener(n, function () {
+                if (!start) return;
+                start = null;
+                view.style.transform = "";
+                const i = tabs.indexOf(currentTab()) + (dx < 0 ? 1 : -1);
+                if (n === "touchend" && Math.abs(dx) > 70 && tabs[i]) switchTab(tabs[i]);
+            });
+        });
     }
 
     function switchTab(tabName) {
+        const order = ["solver", "history", "settings"];
+        const from = order.indexOf(currentTab()), to = order.indexOf(tabName);
+        document.querySelector(".nav-pill").style.transform = "translateX(" + to * 100 + "%)";
         const navButtons = document.querySelectorAll(".nav-btn");
         closeKeyboard();
         navButtons.forEach(function (btn) {
@@ -167,6 +242,14 @@
         views.forEach(function (view) {
             view.classList.toggle("active", view.id === "view-" + tabName);
         });
+
+        const entering = document.getElementById("view-" + tabName);
+        if (from !== to && entering.animate) {
+            entering.animate([
+                { opacity: 0, transform: "translateX(" + (to > from ? 36 : -36) + "px)", filter: "blur(8px)" },
+                { opacity: 1, transform: "none", filter: "blur(0)" }
+            ], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
+        }
 
         if (tabName === "history") {
             renderHistory(el.historySearch ? el.historySearch.value : "");
@@ -208,9 +291,9 @@
     // Keyboard matematika: "label:sisipan", spasi memisahkan tombol
     const KEYS = {
         "123": "7 8 9 ÷:/ ( ) 4 5 6 ×:* x y 1 2 3 −:- x²:^2 xⁿ:^( 0 . = + √:sqrt( π:pi",
-        "f(x)": "sin:sin( cos:cos( tan:tan( ln:ln( log:log( e^:exp( asin:asin( acos:acos( atan:atan( |x|:abs( e:E ,",
-        "∫ d/dx": "d/dx:diff( ∫:integrate( lim:limit( expand:expand( simplify:factor( ∞:oo x , ( ) =",
-        "abc": "x y z t a b c n k m r s"
+        "f(x)": "f(x)= g(x)= x y = ; sin:sin( cos:cos( tan:tan( ln:ln( log:log( √:sqrt( asin:asin( acos:acos( atan:atan( eˣ:exp( |x|:abs( e:E ( ) xⁿ:^( , π:pi +",
+        "∫ d/dx": "d/dx:diff( ∫:integrate( lim:limit( expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + −:- ×:* ÷:/ π:pi ∞:oo 0 1 2 √:sqrt( sin:sin( cos:cos(",
+        "abc": "x y z t a b c d k m n p q r s u v w ( ) , ; = f(x)="
     };
     const kbd = document.getElementById("keyboard");
 
@@ -222,19 +305,19 @@
             const p = k.length > 1 && k.indexOf(":") > 0 ? k.split(":") : [k, k];
             return '<button type="button" class="sym-btn" data-insert="' + p[1] + '">' + p[0] + "</button>";
         }).join("");
-        kbd.innerHTML = '<div class="pad-tabs">' + tabs + '<button type="button" class="pad-tab" data-action="close" aria-label="Tutup keyboard">▼</button></div>' +
+        kbd.innerHTML = '<div class="pad-tabs">' + tabs + '<button type="button" class="pad-tab" data-action="close" aria-label="Close keyboard">▼</button></div>' +
             '<div class="symbol-pad">' + keys + '</div><div class="kb-bottom">' +
             '<button type="button" class="sym-btn" data-action="left">◀</button><button type="button" class="sym-btn" data-action="right">▶</button>' +
-            '<button type="button" class="sym-btn sym-danger" data-action="backspace">⌫</button><button type="button" class="sym-btn sym-go" data-action="solve">Selesaikan</button></div>';
+            '<button type="button" class="sym-btn sym-danger" data-action="backspace">⌫</button><button type="button" class="sym-btn sym-go" data-action="solve">Solve</button></div>';
     }
 
     function openKeyboard() {
-        kbd.classList.remove("hidden");
+        kbd.classList.add("open");
         document.body.classList.add("kb-open");
     }
 
     function closeKeyboard() {
-        kbd.classList.add("hidden");
+        kbd.classList.remove("open");
         document.body.classList.remove("kb-open");
         el.mathInput.blur();
     }
@@ -242,7 +325,7 @@
     // Dipanggil tombol Back Android
     window.handleBack = function () {
         if (!el.confirmModal.classList.contains("hidden")) { closeConfirm(); return true; }
-        if (!kbd.classList.contains("hidden")) { closeKeyboard(); return true; }
+        if (kbd.classList.contains("open")) { closeKeyboard(); return true; }
         return false;
     };
 
@@ -272,6 +355,7 @@
         let s = text.replace(/\^\(([^()]*)\)/g, "^{$1}")
             .replace(/\^(\d+)/g, "^{$1}")
             .replace(/\*/g, "\\cdot ")
+            .replace(/;/g, ";\\quad ")
             .replace(/\bpi\b/g, "\\pi ")
             .replace(/\boo\b/g, "\\infty ")
             .replace(/sqrt/g, "\\surd ")
@@ -301,7 +385,7 @@
     function setLoading(isLoading) {
         if (el.loadingCard) el.loadingCard.classList.toggle("hidden", !isLoading);
         if (el.solveSpinner) el.solveSpinner.classList.toggle("hidden", !isLoading);
-        if (el.solveBtnText) el.solveBtnText.textContent = isLoading ? "Memproses..." : "Selesaikan";
+        if (el.solveBtnText) el.solveBtnText.textContent = isLoading ? "Solving..." : "Solve";
         if (el.btnSolve) el.btnSolve.disabled = isLoading;
     }
 
@@ -314,7 +398,7 @@
         if (el.resultCard) el.resultCard.classList.add("hidden");
         if (el.stepsCard) el.stepsCard.classList.add("hidden");
         if (el.errorCard && el.errorMessage) {
-            el.errorMessage.textContent = message || "Terjadi kesalahan yang tidak diketahui.";
+            el.errorMessage.textContent = message || "An unknown error occurred.";
             el.errorCard.classList.remove("hidden");
         }
     }
@@ -347,7 +431,7 @@
             input: entry.input,
             result: entry.result,
             latex: entry.latex,
-            time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+            time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
         });
 
         if (historyItems.length > MAX_HISTORY) {
@@ -371,7 +455,7 @@
         if (filtered.length === 0) {
             const emptyLi = document.createElement("li");
             emptyLi.className = "history-empty";
-            emptyLi.textContent = query ? "Riwayat tidak ditemukan." : "Belum ada perhitungan tersimpan.";
+            emptyLi.textContent = query ? "No matching history." : "No saved calculations yet.";
             el.historyList.appendChild(emptyLi);
             return;
         }
@@ -383,13 +467,13 @@
             const exprDiv = document.createElement("div");
             exprDiv.style.fontWeight = "700";
             exprDiv.style.fontSize = "0.92rem";
-            exprDiv.textContent = item.input;
+            exprDiv.textContent = pretty(item.input);
 
             const resDiv = document.createElement("div");
             resDiv.style.fontSize = "0.82rem";
             resDiv.style.color = "var(--text-secondary)";
             resDiv.style.marginTop = "4px";
-            resDiv.textContent = "= " + item.result + " (" + item.time + ")";
+            resDiv.textContent = "= " + pretty(item.result) + " (" + item.time + ")";
 
             li.appendChild(exprDiv);
             li.appendChild(resDiv);
@@ -409,29 +493,29 @@
 
     function copyText(text, successMsg) {
         if (!text) {
-            showToast("Tidak ada teks untuk disalin.");
+            showToast("Nothing to copy.");
             return;
         }
         if (hasBridge() && typeof window.AndroidMath.copyToClipboard === "function") {
             const ok = window.AndroidMath.copyToClipboard(text);
-            showToast(ok ? successMsg : "Gagal menyalin.");
+            showToast(ok ? successMsg : "Copy failed.");
             return;
         }
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
             navigator.clipboard.writeText(text).then(function () {
                 showToast(successMsg);
             }).catch(function () {
-                showToast("Gagal menyalin.");
+                showToast("Copy failed.");
             });
             return;
         }
-        showToast("Clipboard tidak tersedia.");
+        showToast("Clipboard unavailable.");
     }
 
     function checkEngineStatus() {
         if (!hasBridge()) {
-            if (el.engineStatus) el.engineStatus.textContent = "Mode Preview Browser";
-            if (el.settingsEngineInfo) el.settingsEngineInfo.textContent = "Engine: Browser Preview (tanpa bridge Android)";
+            if (el.engineStatus) el.engineStatus.textContent = "Browser Preview";
+            if (el.settingsEngineInfo) el.settingsEngineInfo.textContent = "Engine: Browser Preview (no Android bridge)";
             if (el.engineStatusDot) {
                 el.engineStatusDot.className = "status-dot status-loading";
             }
@@ -449,7 +533,7 @@
                     : "status-dot status-error";
             }
         } catch (err) {
-            if (el.engineStatus) el.engineStatus.textContent = "Status tidak terbaca";
+            if (el.engineStatus) el.engineStatus.textContent = "Status unavailable";
             if (el.engineStatusDot) el.engineStatusDot.className = "status-dot status-error";
         }
     }
@@ -457,7 +541,7 @@
     window.onMathResult = function (data) {
         setLoading(false);
         if (!data || !data.success) {
-            showError(data && data.error ? data.error : "Gagal menyelesaikan ekspresi.");
+            showError(data && data.error ? data.error : "Could not solve the expression.");
             return;
         }
 
@@ -467,18 +551,18 @@
         if (el.resultCard) el.resultCard.classList.remove("hidden");
         if (el.execTime) el.execTime.textContent = (data.executionTimeMs || 0) + " ms";
         if (el.cacheBadge) el.cacheBadge.classList.toggle("hidden", !data.fromCache);
-        if (el.normalizedOutput) el.normalizedOutput.textContent = data.normalizedInput || data.originalInput;
-        if (el.plainOutput) el.plainOutput.textContent = data.result || "";
+        if (el.normalizedOutput) el.normalizedOutput.textContent = pretty(data.normalizedInput || data.originalInput);
+        if (el.plainOutput) el.plainOutput.textContent = pretty(data.result);
         renderMathToElement(el.latexOutput, data.latex, data.result);
 
         if (Array.isArray(data.steps) && data.steps.length > 0 && el.stepsCard && el.stepsList) {
             el.stepsList.innerHTML = "";
             data.steps.forEach(function (stepText) {
                 const li = document.createElement("li");
-                li.textContent = stepText;
+                li.textContent = pretty(stepText);
                 el.stepsList.appendChild(li);
             });
-            if (el.stepsCount) el.stepsCount.textContent = data.steps.length + " langkah";
+            if (el.stepsCount) el.stepsCount.textContent = data.steps.length + " steps";
             el.stepsCard.classList.remove("hidden");
         } else if (el.stepsCard) {
             el.stepsCard.classList.add("hidden");
@@ -494,7 +578,7 @@
     function solveExpression() {
         const expr = el.mathInput ? el.mathInput.value.trim() : "";
         if (!expr) {
-            showError("Masukkan ekspresi matematika terlebih dahulu.");
+            showError("Enter a math expression first.");
             return;
         }
 
@@ -550,7 +634,7 @@
             btn.addEventListener("click", function () {
                 const chosen = btn.getAttribute("data-set-theme");
                 applyTheme(chosen);
-                showToast("Tema aktif: " + chosen);
+                showToast("Theme: " + chosen);
             });
         });
 
@@ -586,7 +670,7 @@
                 if (hasBridge() && window.AndroidMath.readClipboard) {
                     const txt = window.AndroidMath.readClipboard();
                     if (txt) { el.mathInput.value = txt.slice(0, 512); updateInputMeta(); }
-                    showToast(txt ? "Teks ditempel." : "Clipboard kosong.");
+                    showToast(txt ? "Pasted." : "Clipboard is empty.");
                     return;
                 }
                 if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
@@ -594,13 +678,13 @@
                         if (el.mathInput && txt) {
                             el.mathInput.value = txt;
                             updateInputMeta();
-                            showToast("Teks ditempel.");
+                            showToast("Pasted.");
                         }
                     }).catch(function () {
-                        showToast("Izin clipboard ditolak.");
+                        showToast("Clipboard permission denied.");
                     });
                 } else {
-                    showToast("Gunakan tekan lama untuk menempel.");
+                    showToast("Long-press to paste.");
                 }
             });
         }
@@ -628,23 +712,23 @@
 
         if (el.btnCopyResult) {
             el.btnCopyResult.addEventListener("click", function () {
-                copyText(lastResult ? lastResult.result : "", "Hasil disalin.");
+                copyText(lastResult ? pretty(lastResult.result) : "", "Result copied.");
             });
         }
 
         if (el.btnCopyLatex) {
             el.btnCopyLatex.addEventListener("click", function () {
-                copyText(lastResult ? lastResult.latex : "", "LaTeX disalin.");
+                copyText(lastResult ? lastResult.latex : "", "LaTeX copied.");
             });
         }
 
         if (el.btnReuseResult) {
             el.btnReuseResult.addEventListener("click", function () {
                 if (lastResult && lastResult.result && el.mathInput) {
-                    el.mathInput.value = lastResult.result;
+                    el.mathInput.value = reusable(lastResult.result);
                     updateInputMeta();
                     el.mathInput.focus();
-                    showToast("Hasil dimasukkan ke input.");
+                    showToast("Result added to input.");
                 }
             });
         }
@@ -658,13 +742,13 @@
         if (el.btnClearHistory) {
             el.btnClearHistory.addEventListener("click", function () {
                 openConfirm(
-                    "Hapus Riwayat",
-                    "Semua riwayat soal lokal akan dihapus permanen. Lanjutkan?",
+                    "Clear History",
+                    "All local history will be permanently deleted. Continue?",
                     function () {
                         historyItems = [];
                         saveHistory();
                         renderHistory("");
-                        showToast("Riwayat dihapus.");
+                        showToast("History cleared.");
                     }
                 );
             });
@@ -691,9 +775,9 @@
             el.btnClearCache.addEventListener("click", function () {
                 if (hasBridge() && typeof window.AndroidMath.clearCache === "function") {
                     const ok = window.AndroidMath.clearCache();
-                    showToast(ok ? "Cache engine dibersihkan." : "Gagal membersihkan cache.");
+                    showToast(ok ? "Engine cache cleared." : "Could not clear cache.");
                 } else {
-                    showToast("Cache dibersihkan (mode browser).");
+                    showToast("Cache cleared (browser mode).");
                 }
             });
         }
@@ -722,6 +806,7 @@
         loadHistory();
         bindEvents();
         bindKeyboard();
+        bindGestures();
         updateInputMeta();
         checkEngineStatus();
         renderHistory("");

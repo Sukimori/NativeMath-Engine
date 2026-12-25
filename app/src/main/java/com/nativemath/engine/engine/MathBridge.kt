@@ -3,6 +3,9 @@ package com.nativemath.engine.engine
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.nativemath.engine.BuildConfig
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -10,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Jembatan komunikasi dua arah antara JavaScript (WebView) dan Kotlin (MathEngine).
@@ -111,6 +116,53 @@ class MathBridge(
     fun readClipboard(): String {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         return clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    }
+
+    @JavascriptInterface
+    fun getAppVersion(): String = BuildConfig.VERSION_NAME
+
+    /** Cek rilis terbaru dari sisi native; WebView tetap tanpa akses jaringan. */
+    @JavascriptInterface
+    fun checkForUpdates() {
+        scope.launch(Dispatchers.IO) {
+            val result = JSONObject()
+            try {
+                val connection = URL("https://api.github.com/repos/Sukimori/NativeMath-Engine/releases/latest")
+                    .openConnection() as HttpURLConnection
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                connection.setRequestProperty("Accept", "application/vnd.github+json")
+                try {
+                    val code = connection.responseCode
+                    result.put("status", code)
+                    if (code == 200) {
+                        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        result.put("tag", json.optString("tag_name"))
+                        result.put("url", json.optString("html_url"))
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Update check failed", e)
+                result.put("status", 0)
+            }
+            webView.post { webView.evaluateJavascript("window.onUpdateResult($result)", null) }
+        }
+    }
+
+    @JavascriptInterface
+    fun openReleasePage(url: String) {
+        if (!url.startsWith("https://github.com/Sukimori/NativeMath-Engine/")) return
+        webView.post {
+            try {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "No browser available", e)
+            }
+        }
     }
 
     @JavascriptInterface

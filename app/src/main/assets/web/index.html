@@ -18,11 +18,13 @@
     <!-- Styling Lokal (100% Offline) -->
     <link rel="stylesheet" href="styles/themes.css" />
     <link rel="stylesheet" href="styles/main.css" />
+    <link rel="stylesheet" href="styles/ui.css" />
 
     <!-- KaTeX Lokal (opsional: otomatis aktif jika folder katex/ sudah diisi) -->
     <link rel="stylesheet" href="katex/katex.min.css" />
 </head>
 <body>
+    <canvas id="particles" aria-hidden="true"></canvas>
     <div id="app" class="app-shell">
         <!-- ===============================================================
              HEADER UTAMA
@@ -224,72 +226,28 @@
                 role="tabpanel"
                 aria-labelledby="nav-settings"
             >
-                <!-- Pilihan Tema -->
-                <div class="card">
-                    <div class="card-header">
-                        <span class="section-label">Theme</span>
-                    </div>
-                    <div class="theme-grid" role="radiogroup" aria-label="Choose app theme">
-                        <button type="button" class="theme-option active" data-set-theme="glass-dark">
-                            <span class="theme-swatch swatch-glass"></span>
-                            <span class="theme-name">Glass Dark</span>
-                        </button>
-                        <button type="button" class="theme-option" data-set-theme="soft-bubble">
-                            <span class="theme-swatch swatch-bubble"></span>
-                            <span class="theme-name">Soft Bubble</span>
-                        </button>
-                        <button type="button" class="theme-option" data-set-theme="bento-clean">
-                            <span class="theme-swatch swatch-bento"></span>
-                            <span class="theme-name">Bento Clean</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Preferensi -->
-                <div class="card">
-                    <div class="card-header">
-                        <span class="section-label">Preferences</span>
-                    </div>
-
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span class="setting-title">Auto-save History</span>
-                            <span class="setting-desc">Keep every solved problem on this device.</span>
-                        </div>
-                        <label class="switch">
-                            <input id="toggle-auto-history" type="checkbox" checked />
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span class="setting-title">Live Formula Preview</span>
-                            <span class="setting-desc">Show a KaTeX preview while typing.</span>
-                        </div>
-                        <label class="switch">
-                            <input id="toggle-live-preview" type="checkbox" checked />
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-
-                    <div class="setting-item">
-                        <div class="setting-info">
-                            <span class="setting-title">Clear Engine Cache</span>
-                            <span class="setting-desc">Empty the in-memory result cache.</span>
-                        </div>
-                        <button id="btn-clear-cache" class="btn btn-small" type="button">Clear</button>
-                    </div>
-                </div>
-
-                <!-- About -->
+<div class="page active" data-page="main"><div class="card set-list"><button type="button" class="set-row" id="row-theme" data-pick="theme"><span class="set-ic">🎨</span><span class="set-label">Appearance theme</span><span class="set-val"></span><span class="set-chev">›</span></button>
+<button type="button" class="set-row" id="row-app" data-go="app"><span class="set-ic">⚙️</span><span class="set-label">App settings</span><span class="set-val"></span><span class="set-chev">›</span></button>
+<button type="button" class="set-row" id="row-update" ><span class="set-ic">⬇️</span><span class="set-label">Check for updates</span><span class="set-val"></span><span class="set-chev">›</span></button>
+<button type="button" class="set-row" id="row-about" data-go="about"><span class="set-ic">ℹ️</span><span class="set-label">About app</span><span class="set-val"></span><span class="set-chev">›</span></button>
+</div></div>
+<div class="page" data-page="app"><button type="button" class="back-btn" data-go="main">‹ App settings</button><div class="card set-list"><div class="set-row"><span class="set-label">Accent color</span><span id="accents" class="swatches"></span></div><label class="set-row column"><span class="set-label">App corner radius <span id="radius-val" class="set-val"></span></span><input id="radius" type="range" min="0" max="24" step="1"/></label><button type="button" class="set-row" id="row-mode" data-pick="mode"><span class="set-ic">🌓</span><span class="set-label">Light/dark mode</span><span class="set-val"></span><span class="set-chev">›</span></button>
+<label class="set-row"><span class="set-label">Default theme particles</span><span class="switch"><input id="toggle-particles" type="checkbox" /><span class="slider"></span></span></label>
+<button type="button" class="set-row" id="row-particle" data-pick="particle"><span class="set-ic">✨</span><span class="set-label">Default theme particle style</span><span class="set-val"></span><span class="set-chev">›</span></button>
+<button type="button" class="set-row" id="row-nav" data-pick="nav"><span class="set-ic">🧭</span><span class="set-label">Navigation bar style</span><span class="set-val"></span><span class="set-chev">›</span></button>
+</div><div class="card set-list"><label class="set-row"><span class="set-label">Auto-save history</span><span class="switch"><input id="toggle-auto-history" type="checkbox" checked/><span class="slider"></span></span></label>
+<label class="set-row"><span class="set-label">Live formula preview</span><span class="switch"><input id="toggle-live-preview" type="checkbox" checked/><span class="slider"></span></span></label>
+<div class="set-row"><span class="set-label">Engine cache</span><button id="btn-clear-cache" class="btn btn-small" type="button">Clear</button></div></div></div>
+<div class="page" data-page="about"><button type="button" class="back-btn" data-go="main">‹ About app</button><!-- About -->
                 <div class="card about-card">
                     <div class="card-header"><span class="section-label">About App</span></div>
                     <p class="about-text"><strong>NativeMath-Engine</strong>: an offline native symbolic math solver powered by SymEngine and C++ NDK, designed for fast algebraic computation and step-by-step solutions without an internet connection.</p>
-                    <p class="about-text"><strong>Created by:</strong> Sukimori<br />GitHub: https://github.com/Sukimori</p>
+                    <p class="about-text"><strong>Created by:</strong> Sukimori<br />Repository: github.com/Sukimori/NativeMath-Engine</p>
+                    <p class="about-text"><strong>Version:</strong> <span id="app-version">–</span></p>
+                    <p class="about-text">Results are cached in memory only. Clear the cache under App settings.</p>
                     <p class="about-text"><strong>Built with:</strong> SymEngine · Boost Multiprecision · C++17 (Android NDK) · Kotlin &amp; WebView · KaTeX</p>
                     <p id="settings-engine-info" class="meta-text">Engine: Checking...</p>
-                </div>
+                </div></div>
             </section>
         </main>
 
@@ -298,6 +256,7 @@
              =============================================================== -->
         <nav class="bottom-nav" role="tablist" aria-label="Main navigation">
             <span class="nav-pill" aria-hidden="true"></span>
+            <button type="button" class="nav-fab" aria-label="Open navigation" aria-expanded="false">☰</button>
             <button
                 id="nav-solver"
                 class="nav-btn active"
@@ -342,5 +301,6 @@
     </div>
     <script src="katex/katex.min.js"></script>
     <script src="scripts/app.js"></script>
+    <script src="scripts/ui.js"></script>
 </body>
 </html>

@@ -8,12 +8,6 @@
         livePreview: "nativemath_live_preview"
     };
 
-    const THEMES = ["glass-dark", "soft-bubble", "bento-clean"];
-    const THEME_ICONS = {
-        "glass-dark": "🌙",
-        "soft-bubble": "🫧",
-        "bento-clean": "☀️"
-    };
     const MAX_HISTORY = 50;
 
     let lastResult = null;
@@ -125,35 +119,6 @@
         target.textContent = safeFallback;
     }
 
-    function applyTheme(themeName) {
-        const validTheme = THEMES.indexOf(themeName) !== -1 ? themeName : THEMES[0];
-        document.documentElement.setAttribute("data-theme", validTheme);
-        if (hasBridge() && window.AndroidMath.setSystemTheme) {
-            window.AndroidMath.setSystemTheme(validTheme);
-        }
-        try {
-            localStorage.setItem(STORAGE_KEYS.theme, validTheme);
-        } catch (err) {}
-
-        if (el.themeIcon) {
-            el.themeIcon.textContent = THEME_ICONS[validTheme] || "🌙";
-        }
-
-        const options = document.querySelectorAll(".theme-option");
-        options.forEach(function (btn) {
-            const isMatch = btn.getAttribute("data-set-theme") === validTheme;
-            btn.classList.toggle("active", isMatch);
-        });
-    }
-
-    function cycleTheme() {
-        const current = document.documentElement.getAttribute("data-theme") || THEMES[0];
-        const idx = THEMES.indexOf(current);
-        const nextTheme = THEMES[(idx + 1) % THEMES.length];
-        applyTheme(nextTheme);
-        showToast("Theme: " + nextTheme);
-    }
-
     // Teks ASCII SymEngine -> notasi Unicode yang rapi
     const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
     function pretty(text) {
@@ -199,49 +164,21 @@
         return document.querySelector(".nav-btn.active").dataset.tab;
     }
 
-    // Tap, geser, dan tahan-geser untuk pindah tab
+    // Geser horizontal di area konten
     function bindGestures() {
-        const nav = document.querySelector(".bottom-nav");
         const main = document.querySelector(".app-main");
         const tabs = ["solver", "history", "settings"];
-        let navX = null, dragging = false;
-        nav.addEventListener("pointerdown", function (e) { navX = e.clientX; dragging = false; });
-        nav.addEventListener("pointermove", function (e) {
-            if (navX === null) return;
-            if (!dragging && Math.abs(e.clientX - navX) < 8) return;
-            if (!dragging) { dragging = true; nav.setPointerCapture(e.pointerId); }
-            const r = nav.getBoundingClientRect();
-            const i = Math.max(0, Math.min(2, Math.floor((e.clientX - r.left) / r.width * 3)));
-            if (tabs[i] !== currentTab()) switchTab(tabs[i]);
-        });
-        ["pointerup", "pointercancel"].forEach(function (n) {
-            nav.addEventListener(n, function () { navX = null; });
-        });
-
-        let start = null, view = null, dx = 0;
+        let start = null;
         main.addEventListener("touchstart", function (e) {
-            start = null;
-            if (e.touches.length !== 1 || e.target.closest("textarea, input, label, .examples-row, .latex-display, .plain-result")) return;
-            start = e.touches[0];
-            view = document.querySelector(".tab-view.active");
-            dx = 0;
+            start = e.touches.length === 1 && !e.target.closest("textarea, input, label, .examples-row, .latex-display, .plain-result") ? e.touches[0] : null;
         }, { passive: true });
-        main.addEventListener("touchmove", function (e) {
+        main.addEventListener("touchend", function (e) {
             if (!start) return;
-            const x = e.touches[0].clientX - start.clientX, y = e.touches[0].clientY - start.clientY;
-            if (Math.abs(x) < Math.abs(y) * 1.5) return;
-            dx = x;
-            view.style.transform = "translateX(" + dx * 0.35 + "px)";
+            const x = e.changedTouches[0].clientX - start.clientX, y = e.changedTouches[0].clientY - start.clientY;
+            const i = tabs.indexOf(currentTab()) + (x < 0 ? 1 : -1);
+            if (Math.abs(x) > 70 && Math.abs(x) > Math.abs(y) * 1.8 && tabs[i]) switchTab(tabs[i]);
+            start = null;
         }, { passive: true });
-        ["touchend", "touchcancel"].forEach(function (n) {
-            main.addEventListener(n, function () {
-                if (!start) return;
-                start = null;
-                view.style.transform = "";
-                const i = tabs.indexOf(currentTab()) + (dx < 0 ? 1 : -1);
-                if (n === "touchend" && Math.abs(dx) > 70 && tabs[i]) switchTab(tabs[i]);
-            });
-        });
     }
 
     function switchTab(tabName) {
@@ -626,9 +563,6 @@
 
     function loadPreferences() {
         try {
-            const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || THEMES[0];
-            applyTheme(savedTheme);
-
             const savedAutoHistory = localStorage.getItem(STORAGE_KEYS.autoHistory);
             if (el.toggleAutoHistory && savedAutoHistory !== null) {
                 el.toggleAutoHistory.checked = savedAutoHistory === "true";
@@ -639,23 +573,10 @@
                 el.toggleLivePreview.checked = savedLivePreview === "true";
             }
         } catch (err) {
-            applyTheme(THEMES[0]);
         }
     }
 
     function bindEvents() {
-        if (el.btnQuickTheme) {
-            el.btnQuickTheme.addEventListener("click", cycleTheme);
-        }
-
-        document.querySelectorAll(".theme-option").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                const chosen = btn.getAttribute("data-set-theme");
-                applyTheme(chosen);
-                showToast("Theme: " + chosen);
-            });
-        });
-
         document.querySelectorAll(".nav-btn").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 switchTab(btn.getAttribute("data-tab"));
@@ -825,6 +746,7 @@
         bindEvents();
         bindKeyboard();
         bindGestures();
+        window.NM = { switchTab: switchTab, showToast: showToast };
         updateInputMeta();
         checkEngineStatus();
         renderHistory("");

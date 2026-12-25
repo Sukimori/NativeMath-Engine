@@ -171,10 +171,28 @@
             .replace(/\*/g, "·");
     }
 
+    // Notasi Unicode rapi -> sintaks ASCII SymEngine sebelum diproses
+    const SUP_REV = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-" };
+    function toEngine(text) {
+        return String(text || "")
+            .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, function (m) {
+                const exp = m.split("").map(function (c) { return SUP_REV[c]; }).join("");
+                return exp.length > 1 || exp.charAt(0) === "-" ? "^(" + exp + ")" : "^" + exp;
+            })
+            .replace(/×|·/g, "*")
+            .replace(/÷/g, "/")
+            .replace(/−/g, "-")
+            .replace(/√\(/g, "sqrt(")
+            .replace(/√(\d+)/g, "sqrt($1)")
+            .replace(/π/g, "pi")
+            .replace(/∞/g, "oo");
+    }
+
     // Bentuk yang bisa diketik ulang ke input
     function reusable(result) {
         const s = String(result).replace(/ \+ C$/, "").replace(/^≈ /, "");
-        return s.charAt(0) === "{" ? s.slice(1, -1).split(", ")[0] : s;
+        const raw = s.charAt(0) === "{" ? s.slice(1, -1).split(", ")[0] : s;
+        return pretty(raw);
     }
 
     function currentTab() {
@@ -290,9 +308,9 @@
 
     // Keyboard matematika: "label:sisipan", spasi memisahkan tombol
     const KEYS = {
-        "123": "7 8 9 ÷:/ ( ) 4 5 6 ×:* x y 1 2 3 −:- x²:^2 xⁿ:^( 0 . = + √:sqrt( π:pi",
-        "f(x)": "f(x)= g(x)= x y = ; sin:sin( cos:cos( tan:tan( ln:ln( log:log( √:sqrt( asin:asin( acos:acos( atan:atan( eˣ:exp( |x|:abs( e:E ( ) xⁿ:^( , π:pi +",
-        "∫ d/dx": "d/dx:diff( ∫:integrate( lim:limit( expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + −:- ×:* ÷:/ π:pi ∞:oo 0 1 2 √:sqrt( sin:sin( cos:cos(",
+        "123": "7 8 9 ÷ ( ) 4 5 6 × x y 1 2 3 − x²:² xⁿ:^( 0 . = + √:√( π",
+        "f(x)": "f(x)= g(x)= x y = ; sin:sin( cos:cos( tan:tan( ln:ln( log:log( √:√( asin:asin( acos:acos( atan:atan( eˣ:exp( |x|:abs( e:E ( ) xⁿ:^( , π +",
+        "∫ d/dx": "d/dx:diff( ∫:integrate( lim:limit( expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + − × ÷ π ∞ 0 1 2 √:√( sin:sin( cos:cos(",
         "abc": "x y z t a b c d k m n p q r s u v w ( ) , ; = f(x)="
     };
     const kbd = document.getElementById("keyboard");
@@ -352,7 +370,7 @@
     }
 
     function toLatex(text) {
-        let s = text.replace(/\^\(([^()]*)\)/g, "^{$1}")
+        let s = toEngine(text).replace(/\^\(([^()]*)\)/g, "^{$1}")
             .replace(/\^(\d+)/g, "^{$1}")
             .replace(/\*/g, "\\cdot ")
             .replace(/;/g, ";\\quad ")
@@ -576,7 +594,7 @@
     };
 
     function solveExpression() {
-        const expr = el.mathInput ? el.mathInput.value.trim() : "";
+        const expr = el.mathInput ? toEngine(el.mathInput.value.trim()) : "";
         if (!expr) {
             showError("Enter a math expression first.");
             return;

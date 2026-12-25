@@ -61,7 +61,7 @@ NativeMath-Engine/
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/NativeMath-Engine.git
+git clone https://github.com/Sukimori/NativeMath-Engine.git
 cd NativeMath-Engine
 ```
 
@@ -70,7 +70,7 @@ cd NativeMath-Engine
 By default, CMake compiles cleanly in **Stub Mode** so you can test the Kotlin, JNI, and WebView pipeline right away. To activate the full symbolic engine:
 
 ```bash
-git clone --depth 1 [https://github.com/symengine/symengine.git](https://github.com/symengine/symengine.git) app/src/main/cpp/symengine
+git clone --depth 1 https://github.com/symengine/symengine.git app/src/main/cpp/symengine
 ```
 
 Once `app/src/main/cpp/symengine/CMakeLists.txt` is detected, CMake automatically enables `HAS_SYMENGINE=1` with `WITH_GMP=OFF`.

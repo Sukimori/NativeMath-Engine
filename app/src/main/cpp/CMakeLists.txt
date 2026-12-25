@@ -60,6 +60,8 @@ if(EXISTS "${SYMENGINE_DIR}/CMakeLists.txt")
     if(DEFINED ENV{BOOST_INCLUDE})
         set(Boost_INCLUDE_DIR "$ENV{BOOST_INCLUDE}" CACHE PATH "" FORCE)
         set(Boost_NO_BOOST_CMAKE ON)
+        include_directories(SYSTEM "$ENV{BOOST_INCLUDE}")
+        include_directories(SYSTEM "$ENV{BOOST_INCLUDE}")
         list(APPEND CMAKE_FIND_ROOT_PATH "$ENV{BOOST_INCLUDE}")
     endif()
 

@@ -45,7 +45,7 @@
     }
 
     const COLORS = [null, "#F43F5E", "#10B981"];
-    let curves = [], cx = 0, cy = 0, unit = 30, frame = 0;
+    let curves = [], cx = 0, cy = 0, unit = 30, frame = 0, shown = 1;
     function canvas() { return document.getElementById("graph"); }
 
     function step(size) {
@@ -78,7 +78,7 @@
             g.strokeStyle = COLORS[n % 3] || css.getPropertyValue("--accent");
             g.beginPath();
             let pen = false, last = 0;
-            for (let px = 0; px <= w; px++) {
+            for (let px = 0; px <= w * shown; px++) {
                 const py = Y(f(cx + (px - w / 2) / unit));
                 // putuskan garis pada asimtot
                 if (!isFinite(py) || (pen && Math.abs(py - last) > h)) { pen = false; continue; }
@@ -101,7 +101,16 @@
         });
         document.getElementById("graph-card").classList.toggle("hidden", !curves.length);
         document.getElementById("graph-legend").textContent = names.join("   |   ");
-        if (curves.length) reset();
+        if (curves.length) {
+            const start = performance.now();
+            shown = 0;
+            reset();
+            requestAnimationFrame(function grow(t) {
+                shown = Math.min(1, Math.max(0, (t - start) / 800));
+                draw();
+                if (shown < 1) requestAnimationFrame(grow);
+            });
+        }
     };
 
     document.addEventListener("DOMContentLoaded", function () {

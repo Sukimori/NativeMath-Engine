@@ -79,35 +79,17 @@
                     </div>
 
                     <div class="input-wrapper">
-                        <textarea
-                            id="math-input" aria-label="Math expression"
-                            class="math-textarea"
-                            rows="3"
-                            maxlength="512"
-                            placeholder="e.g. 2x + 5 = 15 or f(x) = x²; g(x) = x + 2"
-                            inputmode="none"
-                            autocomplete="off"
-                            autocapitalize="off"
-                            autocorrect="off"
-                            spellcheck="false"
-                            enterkeyhint="done"
-                            aria-describedby="input-hint char-counter"
-                        ></textarea>
+                        <div id="math-input" class="math-field" tabindex="0" role="textbox" aria-label="Math expression"></div>
                     </div>
 
                     <div class="input-meta">
                         <span id="input-hint" class="meta-text">
-                            Tap to open the math keyboard. Separate with ;
+                            Tap a box to fill it. Separate with ;
                         </span>
                         <span id="char-counter" class="meta-text">0/512</span>
                     </div>
 
                     <!-- Pratinjau Rumus Real-Time -->
-                    <div id="live-preview-box" class="live-preview hidden" aria-live="polite">
-                        <span class="preview-tag">Preview</span>
-                        <div id="live-preview-content" class="preview-content"></div>
-                    </div>
-
                     <!-- Contoh Soal Cepat -->
                     <div class="examples-row" aria-label="Quick examples">
                         <span class="examples-label">Try:</span>
@@ -245,7 +227,7 @@
 <button type="button" class="set-row" id="row-particle" data-pick="particle"><span class="set-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg></span><span class="set-label">Default theme particle style</span><span class="set-val"></span><span class="set-chev">›</span></button>
 <button type="button" class="set-row" id="row-nav" data-pick="nav"><span class="set-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16M6 7h12a2 2 0 0 1 0 5H6a2 2 0 0 1 0-5z"/></svg></span><span class="set-label">Navigation bar style</span><span class="set-val"></span><span class="set-chev">›</span></button>
 </div><div class="card set-list"><label class="set-row"><span class="set-label">Auto-save history</span><span class="switch"><input id="toggle-auto-history" type="checkbox" checked/><span class="slider"></span></span></label>
-<label class="set-row"><span class="set-label">Live formula preview</span><span class="switch"><input id="toggle-live-preview" type="checkbox" checked/><span class="slider"></span></span></label>
+<label class="set-row hidden"><span class="set-label">Live formula preview</span><span class="switch"><input id="toggle-live-preview" type="checkbox" checked/><span class="slider"></span></span></label>
 <div class="set-row"><span class="set-label">Engine cache</span><button id="btn-clear-cache" class="btn btn-small" type="button">Clear</button></div></div></div>
 <div class="page" data-page="about"><button type="button" class="back-btn" data-go="main">‹ About app</button><!-- About -->
                 <div class="card about-card">
@@ -310,6 +292,7 @@
     </div>
     <script src="katex/katex.min.js"></script>
     <script src="scripts/graph.js"></script>
+    <script src="scripts/editor.js"></script>
     <script src="scripts/app.js"></script>
     <script src="scripts/ui.js"></script>
 </body>

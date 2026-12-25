@@ -6,19 +6,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const all = function (s) { return Array.from(document.querySelectorAll(s)); };
     const bridge = window.AndroidMath || null;
     const OPTIONS = {
-        theme: [["glass-dark", "Glass"], ["soft-bubble", "Soft Bubble"], ["bento-clean", "Bento Clean"]],
+        theme: [["default", "Default"], ["glass-dark", "Glass"], ["soft-bubble", "Soft Bubble"], ["bento-clean", "Bento Clean"]],
         mode: [["light", "Light"], ["dark", "Dark"], ["system", "System"]],
         particle: [["bubbles", "Rising bubbles"], ["waterfall", "Button waterfall"], ["snow", "Drifting snow"]],
         nav: [["md", "Classic MD"], ["liquid", "Liquid glass · Classic"], ["liquid-lens", "Liquid glass · Lens"], ["fab", "Floating button"]]
     };
     const ACCENTS = ["#307DEF", "#6366F1", "#10B981", "#F59E0B", "#F43F5E"];
-    const DEFAULTS = { theme: "glass-dark", mode: "dark", accent: "#307DEF", radius: 16, particles: true, particle: "bubbles", nav: "liquid-lens" };
+    const DEFAULTS = { theme: "default", mode: "light", accent: "#307DEF", radius: 22, particles: true, particle: "snow", nav: "liquid-lens" };
     const dark = window.matchMedia("(prefers-color-scheme: dark)");
     let prefs = Object.assign({}, DEFAULTS);
     try {
-        const old = localStorage.getItem("nativemath_theme");
-        if (old) { prefs.theme = old; prefs.mode = old === "glass-dark" ? "dark" : "light"; }
-        Object.assign(prefs, JSON.parse(localStorage.getItem("nativemath_ui") || "{}"));
+        Object.assign(prefs, JSON.parse(localStorage.getItem("nativemath_ui2") || "{}"));
     } catch (e) {}
 
     function apply() {
@@ -49,7 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     function set(key, value) {
         prefs[key] = value;
-        try { localStorage.setItem("nativemath_ui", JSON.stringify(prefs)); } catch (e) {}
+        try { localStorage.setItem("nativemath_ui2", JSON.stringify(prefs)); } catch (e) {}
         apply();
         if (key.indexOf("particle") === 0) particles();
         if (key === "nav") closeFab();
@@ -162,6 +160,43 @@ document.addEventListener("DOMContentLoaded", function () {
     // ---------- Hold & drag lens ----------
     const nav = $(".bottom-nav"), pill = $(".nav-pill"), fab = $(".nav-fab"), buttons = all(".nav-btn");
     let drag = null, frame = 0;
+    const lens = document.createElement("div"), mirror = document.createElement("div");
+    lens.className = "magnifier";
+    lens.setAttribute("aria-hidden", "true");
+    mirror.className = "lens-mirror";
+    buttons.forEach(function (b) {
+        const icon = document.createElement("span");
+        icon.innerHTML = b.querySelector(".nav-icon").innerHTML;
+        mirror.appendChild(icon);
+    });
+    lens.appendChild(mirror);
+    nav.appendChild(lens);
+    let size = null, hideTimer = 0;
+    function measure() { size = { w: nav.clientWidth, h: nav.clientHeight }; }
+    // cx = pusat lensa dalam koordinat navbar; isi cermin diperbesar di titik yang sama
+    function lensAt(cx) {
+        const w = size.w / 3 + 18, d = size.h + 20, s = 1.28;
+        lens.style.width = w + "px";
+        lens.style.height = d + "px";
+        lens.style.transform = "translate(" + (cx - w / 2) + "px," + (size.h - d) / 2 + "px)";
+        mirror.style.width = size.w + "px";
+        mirror.style.height = size.h + "px";
+        mirror.style.transform = "translate(" + (w / 2 - cx * s) + "px," + (d / 2 - size.h / 2 * s) + "px) scale(" + s + ")";
+    }
+    function centre(i) { return 6 + (size.w - 12) / 3 * (i + 0.5); }
+    let current = 0;
+    document.addEventListener("tabchange", function () {
+        const to = ["solver", "history", "settings"].indexOf(document.body.dataset.tab);
+        if (to === current || prefs.nav !== "liquid-lens") { current = to; return; }
+        measure();
+        if (!nav.classList.contains("lensing")) lensAt(centre(current));
+        lens.getBoundingClientRect();
+        nav.classList.add("lensing");
+        lensAt(centre(to));
+        current = to;
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () { nav.classList.remove("lensing"); }, 420);
+    });
     function closeFab() { nav.classList.remove("open"); fab.setAttribute("aria-expanded", "false"); }
     fab.addEventListener("click", function () { fab.setAttribute("aria-expanded", String(nav.classList.toggle("open"))); });
     buttons.forEach(function (b) { b.addEventListener("click", closeFab); });
@@ -170,13 +205,16 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!drag || !drag.active) return;
         const x = Math.max(0, Math.min(drag.x - drag.left - drag.w / 2, drag.w * 2));
         pill.style.transform = "translateX(" + x + "px)";
+        if (prefs.nav === "liquid-lens") lensAt(6 + x + drag.w / 2);
         drag.index = Math.round(x / drag.w);
-        buttons.forEach(function (b, i) { b.classList.toggle("lens", i === drag.index); });
+        
     }
     function hold() {
         if (!drag || drag.active) return;
         drag.active = true;
         nav.classList.add("holding");
+        clearTimeout(hideTimer);
+        if (prefs.nav === "liquid-lens") { measure(); nav.classList.add("lensing"); }
         nav.setPointerCapture(drag.id);
         draw();
     }
@@ -200,8 +238,11 @@ document.addEventListener("DOMContentLoaded", function () {
         drag = null;
         if (!d.active) return; // tap biasa ditangani event click
         nav.classList.remove("holding");
-        buttons.forEach(function (b) { b.classList.remove("lens"); });
+
         window.NM.switchTab(buttons[d.index].dataset.tab);
+        if (size) lensAt(centre(d.index));
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () { nav.classList.remove("lensing"); }, 420);
     }
     nav.addEventListener("pointerup", release);
     nav.addEventListener("pointercancel", release);
@@ -247,10 +288,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 d.y += d.v * 4 * k; if (d.y > H) { d.y = -30; d.x = Math.random() * W; }
                 ctx.globalAlpha = 0.28; ctx.fillRect(d.x, d.y, 2, d.r * 4);
             } else {
-                d.y += d.v * 0.7 * k; d.x += d.v * 0.35 * k;
+                d.y += d.v * 0.7 * k; d.x += d.v * 0.25 * k;
                 if (d.y > H) d.y = -10;
                 if (d.x > W) d.x = 0;
-                ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 0.5, 0, 7); ctx.fill();
+                // keping salju enam lengan
+                const r = d.r * 1.5;
+                ctx.globalAlpha = 0.3; ctx.strokeStyle = "#5b7fb5"; ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (let i = 0; i < 3; i++) {
+                    const a = i * Math.PI / 3 + d.y / 90, x = Math.cos(a) * r, y = Math.sin(a) * r;
+                    ctx.moveTo(d.x - x, d.y - y); ctx.lineTo(d.x + x, d.y + y);
+                }
+                ctx.stroke();
             }
         });
     }
@@ -287,7 +336,42 @@ document.addEventListener("DOMContentLoaded", function () {
     document.body.classList.add("boot");
     setTimeout(function () { document.body.classList.remove("boot"); }, 900);
 
+    // Kartu settings seperti referensi: opsi tampilan dalam satu kartu, menu lain terpisah
+    const list = $('.page[data-page="main"] .set-list');
+    const first = document.createElement("div");
+    first.className = "card set-list";
+    first.append($("#row-theme"), $("#radius").closest("label"), $("#row-mode"));
+    list.before(first);
+    ["#row-app", "#row-update", "#row-about"].forEach(function (id) {
+        const card = document.createElement("div");
+        card.className = "card set-list";
+        card.appendChild($(id));
+        list.before(card);
+    });
+    list.remove();
+    $("#row-theme .set-chev").textContent = "⇕";
+    const range = $("#radius"), fill = function () { range.style.setProperty("--p", range.value / range.max * 100 + "%"); };
+    range.addEventListener("input", fill);
+    document.addEventListener("tabchange", function () {
+        const t = document.body.dataset.tab;
+        $(".app-title").textContent = t === "solver" ? "NativeMath" : t === "history" ? "History" : "Settings";
+    });
+
+    // Tombol "Show steps"
+    const steps = $("#steps-list"), toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "btn btn-primary steps-toggle";
+    steps.before(toggle);
+    function showSteps(open) {
+        steps.classList.toggle("hidden", !open);
+        toggle.textContent = open ? "Hide steps" : "Show steps";
+    }
+    toggle.addEventListener("click", function () { showSteps(steps.classList.contains("hidden")); });
+    new MutationObserver(function () { showSteps(false); }).observe(steps, { childList: true });
+    showSteps(false);
+
     apply();
+    fill();
     window.NM.switchTab("solver");
     particles();
 });

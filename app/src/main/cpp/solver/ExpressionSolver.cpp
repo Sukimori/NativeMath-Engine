@@ -221,9 +221,42 @@ SolveOutput ExpressionSolver::handleEquation(const std::string& expr) {
     out.steps.push_back("Original equation: " + lhsStr + " = " + rhsStr);
     out.steps.push_back("Move all terms to the left side: " + SymEngine::str(*diffExpr) + " = 0");
 
+    // Persamaan pecahan: kalikan dengan penyebut bersama, lalu buang nilai yang membuatnya nol
     std::vector<Num> coeff;
-    const bool poly = integerCoefficients(diffExpr, varSym, coeff);
-    if (poly) factorSteps(coeff, out.detectedVariable, out.steps);
+    bool poly = integerCoefficients(diffExpr, varSym, coeff);
+    if (!poly && SymEngine::free_symbols(*diffExpr).size() == 1) {
+        SymEngine::RCP<const SymEngine::Basic> top, bottom;
+        SymEngine::as_numer_denom(diffExpr, SymEngine::outArg(top), SymEngine::outArg(bottom));
+        top = SymEngine::expand(top);
+        std::vector<Num> low;
+        if (integerCoefficients(bottom, varSym, low) && integerCoefficients(top, varSym, coeff) && coeff.size() <= 5) {
+            out.steps.push_back("Multiply both sides by the common denominator: " + SymEngine::str(*bottom));
+            factorSteps(coeff, out.detectedVariable, out.steps);
+            const auto roots = SymEngine::solve(top, varSym);
+            std::string list, latex;
+            for (const auto& r : roots->get_args()) {
+                const auto at = bottom->subs({{varSym, r}});
+                if (SymEngine::eq(*SymEngine::expand(at), *SymEngine::zero)) {
+                    out.steps.push_back("Reject " + out.detectedVariable + " = " + SymEngine::str(*r) + " (denominator is zero)");
+                    continue;
+                }
+                list += (list.empty() ? "" : ", ") + SymEngine::str(*r);
+                latex += (latex.empty() ? "" : ",\\ ") + texOf(*r);
+            }
+            if (!list.empty()) {
+                out.plots.push_back(SymEngine::str(*diffExpr));
+                out.result = "{" + list + "}";
+                out.latex = out.detectedVariable + " = " + latex;
+                out.steps.push_back("Solutions for " + out.detectedVariable + ": " + out.result);
+                out.success = true;
+                return out;
+            }
+        }
+        coeff.clear();
+        poly = false;
+    } else if (poly) {
+        factorSteps(coeff, out.detectedVariable, out.steps);
+    }
     out.plots.push_back(SymEngine::str(*diffExpr));
     out.success = true;
     try {
@@ -614,6 +647,43 @@ SolveOutput ExpressionSolver::handleMulti(const std::vector<std::string>& parts)
         return out;
     }
     if (!names.empty()) throw std::runtime_error("Use either up to two functions, or a system of equations.");
+
+    // Dua persamaan tak linear: substitusikan yang berbentuk "v = ekspresi"
+    if (parts.size() == 2) {
+        const std::regex single(R"(^\s*([a-z])\s*=([^=]+)$)");
+        for (int k = 0; k < 2; k++) {
+            std::smatch m;
+            if (!std::regex_match(parts[k], m, single)) continue;
+            const auto v = SymEngine::symbol(m[1].str());
+            const auto g = SymEngine::parse(m[2].str());
+            const std::string& other = parts[1 - k];
+            const auto eqPos = other.find('=');
+            if (eqPos == std::string::npos || SymEngine::has_symbol(*g, *v)) continue;
+            const auto f = SymEngine::sub(SymEngine::parse(other.substr(0, eqPos)), SymEngine::parse(other.substr(eqPos + 1)));
+            const auto h = f->subs({{v, g}});
+            const auto vars = SymEngine::free_symbols(*h);
+            if (vars.size() != 1) continue;
+            const std::string name = SymEngine::str(**vars.begin());
+            const auto x = SymEngine::symbol(name);
+            SymEngine::RCP<const SymEngine::Basic> top, bottom;
+            SymEngine::as_numer_denom(h, SymEngine::outArg(top), SymEngine::outArg(bottom));
+            std::vector<Num> c;
+            if (!integerCoefficients(SymEngine::expand(top), x, c) || c.size() > 5) continue;
+            out.steps.push_back("Substitute " + m[1].str() + " = " + SymEngine::str(*g) + " into the other equation");
+            factorSteps(c, name, out.steps);
+            std::string r, l;
+            for (const auto& root : SymEngine::solve(SymEngine::expand(top), x)->get_args()) {
+                if (SymEngine::eq(*SymEngine::expand(bottom->subs({{x, root}})), *SymEngine::zero)) continue;
+                const auto y = SymEngine::expand(g->subs({{x, root}}));
+                r += (r.empty() ? "" : "; ") + name + " = " + SymEngine::str(*root) + ", " + m[1].str() + " = " + SymEngine::str(*y);
+                l += (l.empty() ? "" : " \\\\ ") + name + " = " + texOf(*root) + ",\\quad " + m[1].str() + " = " + texOf(*y);
+            }
+            if (r.empty()) continue;
+            out.steps.push_back("Solutions: " + r);
+            finish(r, "\\begin{pmatrix}" + l + "\\end{pmatrix}");
+            return out;
+        }
+    }
 
     // Sistem persamaan linear
     SymEngine::vec_basic eqs;

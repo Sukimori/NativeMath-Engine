@@ -181,6 +181,16 @@
         }, { passive: true });
     }
 
+    function renderStep(li, stepText) {
+        const m = /^(.*?): (.+)$/.exec(stepText);
+        if (!m || /[a-z]{3,} [a-z]{2,}/i.test(m[2])) { li.textContent = pretty(stepText); return; }
+        li.textContent = m[1];
+        const math = document.createElement("div");
+        math.className = "step-math";
+        li.appendChild(math);
+        renderMathToElement(math, window.MathTex(m[2]), pretty(m[2]));
+    }
+
     function switchTab(tabName) {
         const order = ["solver", "history", "settings"];
         const from = order.indexOf(currentTab()), to = order.indexOf(tabName);
@@ -214,42 +224,20 @@
     }
 
     function insertAtCursor(text) {
-        const input = el.mathInput;
-        if (!input) return;
-        const start = input.selectionStart || 0;
-        const end = input.selectionEnd || 0;
-        const value = input.value;
-        input.value = value.substring(0, start) + text + value.substring(end);
-        const nextPos = start + text.length;
-        input.focus();
-        input.setSelectionRange(nextPos, nextPos);
+        el.mathInput.focus();
+        el.mathInput.insert(text);
         openKeyboard();
-        updateInputMeta();
     }
 
     function backspaceAtCursor() {
-        const input = el.mathInput;
-        if (!input) return;
-        const start = input.selectionStart || 0;
-        const end = input.selectionEnd || 0;
-        const value = input.value;
-
-        if (start !== end) {
-            input.value = value.substring(0, start) + value.substring(end);
-            input.setSelectionRange(start, start);
-        } else if (start > 0) {
-            input.value = value.substring(0, start - 1) + value.substring(end);
-            input.setSelectionRange(start - 1, start - 1);
-        }
-        input.focus();
-        updateInputMeta();
+        el.mathInput.backspace();
     }
 
     // Keyboard matematika: "label:sisipan", spasi memisahkan tombol
     const KEYS = {
         "123": "7 8 9 ÷ ( ) 4 5 6 × x y 1 2 3 − x²:² xⁿ:^( 0 . = + √:√( π",
         "f(x)": "f(x)= g(x)= x y = ; sin:sin( cos:cos( tan:tan( ln:ln( log:log( √:√( asin:asin( acos:acos( atan:atan( eˣ:exp( |x|:abs( e:E ( ) xⁿ:^( , π +",
-        "∫ d/dx": "d/dx:diff(‸) ∫:integrate(‸) lim:limit(‸,x->0) expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + − × ÷ π ∞ 0 1 2 √:√( sin:sin( cos:cos(",
+        "∫ d/dx": "d/dx:diff(‸) ∫:integrate(‸) ∫ab:integrate(‸,0,1) lim:limit(‸,x->0) a⁄b:frac expand:expand( simplify:factor( xⁿ:^( x y ( ) , = + − × ÷ π ∞ 0 1 2 √:√(",
         "abc": "x y z t a b c d k m n p q r s u v w ( ) , ; = f(x)="
     };
     const kbd = document.getElementById("keyboard");
@@ -298,19 +286,8 @@
             else if (action === "close") closeKeyboard();
             else if (action === "backspace") backspaceAtCursor();
             else if (action === "solve") solveExpression();
-            else if (action === "left" || action === "right") {
-                const pos = Math.max(0, input.selectionStart + (action === "left" ? -1 : 1));
-                input.focus();
-                input.setSelectionRange(pos, pos);
-            } else if (input.value.length + b.dataset.insert.length <= 512) {
-                // "‸" menandai posisi kursor di dalam template
-                const text = b.dataset.insert, mark = text.indexOf("‸");
-                insertAtCursor(text.replace("‸", ""));
-                if (mark >= 0) {
-                    const p = input.selectionStart - (text.length - 1 - mark);
-                    input.setSelectionRange(p, p);
-                }
-            }
+            else if (action === "left" || action === "right") el.mathInput.move(action === "left" ? -1 : 1);
+            else insertAtCursor(b.dataset.insert);
         });
         el.mathInput.addEventListener("focus", openKeyboard);
         el.mathInput.addEventListener("click", openKeyboard);
@@ -543,7 +520,8 @@
             el.stepsList.innerHTML = "";
             data.steps.forEach(function (stepText) {
                 const li = document.createElement("li");
-                li.textContent = pretty(stepText);
+                renderStep(li, stepText);
+                li.style.animationDelay = el.stepsList.childElementCount * 90 + "ms";
                 el.stepsList.appendChild(li);
             });
             if (el.stepsCount) el.stepsCount.textContent = data.steps.length + " steps";

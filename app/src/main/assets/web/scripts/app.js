@@ -128,6 +128,9 @@
     function applyTheme(themeName) {
         const validTheme = THEMES.indexOf(themeName) !== -1 ? themeName : THEMES[0];
         document.documentElement.setAttribute("data-theme", validTheme);
+        if (hasBridge() && window.AndroidMath.setSystemTheme) {
+            window.AndroidMath.setSystemTheme(validTheme);
+        }
         try {
             localStorage.setItem(STORAGE_KEYS.theme, validTheme);
         } catch (err) {}
@@ -153,6 +156,7 @@
 
     function switchTab(tabName) {
         const navButtons = document.querySelectorAll(".nav-btn");
+        closeKeyboard();
         navButtons.forEach(function (btn) {
             const isActive = btn.getAttribute("data-tab") === tabName;
             btn.classList.toggle("active", isActive);
@@ -169,20 +173,6 @@
         }
     }
 
-    function switchPadTab(padName) {
-        const tabs = document.querySelectorAll(".pad-tab");
-        tabs.forEach(function (tab) {
-            const isActive = tab.getAttribute("data-pad") === padName;
-            tab.classList.toggle("active", isActive);
-            tab.setAttribute("aria-selected", isActive ? "true" : "false");
-        });
-
-        const pads = document.querySelectorAll(".symbol-pad");
-        pads.forEach(function (pad) {
-            pad.classList.toggle("active", pad.id === "pad-" + padName);
-        });
-    }
-
     function insertAtCursor(text) {
         const input = el.mathInput;
         if (!input) return;
@@ -193,6 +183,7 @@
         const nextPos = start + text.length;
         input.focus();
         input.setSelectionRange(nextPos, nextPos);
+        openKeyboard();
         updateInputMeta();
     }
 
@@ -214,6 +205,81 @@
         updateInputMeta();
     }
 
+    // Keyboard matematika: "label:sisipan", spasi memisahkan tombol
+    const KEYS = {
+        "123": "7 8 9 ÷:/ ( ) 4 5 6 ×:* x y 1 2 3 −:- x²:^2 xⁿ:^( 0 . = + √:sqrt( π:pi",
+        "f(x)": "sin:sin( cos:cos( tan:tan( ln:ln( log:log( e^:exp( asin:asin( acos:acos( atan:atan( |x|:abs( e:E ,",
+        "∫ d/dx": "d/dx:diff( ∫:integrate( lim:limit( expand:expand( simplify:factor( ∞:oo x , ( ) =",
+        "abc": "x y z t a b c n k m r s"
+    };
+    const kbd = document.getElementById("keyboard");
+
+    function renderKeys(name) {
+        const tabs = Object.keys(KEYS).map(function (t) {
+            return '<button type="button" class="pad-tab' + (t === name ? " active" : "") + '" data-pad="' + t + '">' + t + "</button>";
+        }).join("");
+        const keys = KEYS[name].split(" ").map(function (k) {
+            const p = k.length > 1 && k.indexOf(":") > 0 ? k.split(":") : [k, k];
+            return '<button type="button" class="sym-btn" data-insert="' + p[1] + '">' + p[0] + "</button>";
+        }).join("");
+        kbd.innerHTML = '<div class="pad-tabs">' + tabs + '<button type="button" class="pad-tab" data-action="close" aria-label="Tutup keyboard">▼</button></div>' +
+            '<div class="symbol-pad">' + keys + '</div><div class="kb-bottom">' +
+            '<button type="button" class="sym-btn" data-action="left">◀</button><button type="button" class="sym-btn" data-action="right">▶</button>' +
+            '<button type="button" class="sym-btn sym-danger" data-action="backspace">⌫</button><button type="button" class="sym-btn sym-go" data-action="solve">Selesaikan</button></div>';
+    }
+
+    function openKeyboard() {
+        kbd.classList.remove("hidden");
+        document.body.classList.add("kb-open");
+    }
+
+    function closeKeyboard() {
+        kbd.classList.add("hidden");
+        document.body.classList.remove("kb-open");
+        el.mathInput.blur();
+    }
+
+    // Dipanggil tombol Back Android
+    window.handleBack = function () {
+        if (!el.confirmModal.classList.contains("hidden")) { closeConfirm(); return true; }
+        if (!kbd.classList.contains("hidden")) { closeKeyboard(); return true; }
+        return false;
+    };
+
+    function bindKeyboard() {
+        renderKeys("123");
+        // Cegah keyboard merebut fokus dari kotak input
+        kbd.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+        kbd.addEventListener("click", function (e) {
+            const b = e.target.closest("button");
+            if (!b) return;
+            const action = b.dataset.action, input = el.mathInput;
+            if (b.dataset.pad) renderKeys(b.dataset.pad);
+            else if (action === "close") closeKeyboard();
+            else if (action === "backspace") backspaceAtCursor();
+            else if (action === "solve") solveExpression();
+            else if (action === "left" || action === "right") {
+                const pos = Math.max(0, input.selectionStart + (action === "left" ? -1 : 1));
+                input.focus();
+                input.setSelectionRange(pos, pos);
+            } else if (input.value.length + b.dataset.insert.length <= 512) insertAtCursor(b.dataset.insert);
+        });
+        el.mathInput.addEventListener("focus", openKeyboard);
+        el.mathInput.addEventListener("click", openKeyboard);
+    }
+
+    function toLatex(text) {
+        let s = text.replace(/\^\(([^()]*)\)/g, "^{$1}")
+            .replace(/\^(\d+)/g, "^{$1}")
+            .replace(/\*/g, "\\cdot ")
+            .replace(/\bpi\b/g, "\\pi ")
+            .replace(/\boo\b/g, "\\infty ")
+            .replace(/sqrt/g, "\\surd ")
+            .replace(/\b(sin|cos|tan|ln|log|exp)\b/g, "\\$1 ")
+            .replace(/\b(asin|acos|atan|abs|diff|integrate|limit|expand|factor)\b/g, "\\operatorname{$1}");
+        return s;
+    }
+
     function updateInputMeta() {
         const value = el.mathInput ? el.mathInput.value : "";
         if (el.charCounter) {
@@ -228,11 +294,7 @@
 
         if (el.livePreviewBox && el.livePreviewContent) {
             el.livePreviewBox.classList.remove("hidden");
-            const formatted = value
-                .replace(/\*/g, "\\cdot ")
-                .replace(/pi/g, "\\pi ")
-                .replace(/sqrt\(/g, "\\sqrt{");
-            renderMathToElement(el.livePreviewContent, formatted, value);
+            renderMathToElement(el.livePreviewContent, toLatex(value), value);
         }
     }
 
@@ -436,6 +498,7 @@
             return;
         }
 
+        closeKeyboard();
         hideError();
         setLoading(true);
 
@@ -497,24 +560,6 @@
             });
         });
 
-        document.querySelectorAll(".pad-tab").forEach(function (tab) {
-            tab.addEventListener("click", function () {
-                switchPadTab(tab.getAttribute("data-pad"));
-            });
-        });
-
-        document.querySelectorAll(".sym-btn").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                const action = btn.getAttribute("data-action");
-                if (action === "backspace") {
-                    backspaceAtCursor();
-                } else {
-                    const insertVal = btn.getAttribute("data-insert");
-                    if (insertVal !== null) insertAtCursor(insertVal);
-                }
-            });
-        });
-
         document.querySelectorAll(".chip-btn").forEach(function (chip) {
             chip.addEventListener("click", function () {
                 const example = chip.getAttribute("data-example");
@@ -538,6 +583,12 @@
 
         if (el.btnPaste) {
             el.btnPaste.addEventListener("click", function () {
+                if (hasBridge() && window.AndroidMath.readClipboard) {
+                    const txt = window.AndroidMath.readClipboard();
+                    if (txt) { el.mathInput.value = txt.slice(0, 512); updateInputMeta(); }
+                    showToast(txt ? "Teks ditempel." : "Clipboard kosong.");
+                    return;
+                }
                 if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
                     navigator.clipboard.readText().then(function (txt) {
                         if (el.mathInput && txt) {
@@ -670,6 +721,7 @@
         loadPreferences();
         loadHistory();
         bindEvents();
+        bindKeyboard();
         updateInputMeta();
         checkEngineStatus();
         renderHistory("");

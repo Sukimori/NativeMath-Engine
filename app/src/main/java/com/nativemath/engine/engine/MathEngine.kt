@@ -18,7 +18,8 @@ data class MathResult(
     val latex: String,
     val error: String = "",
     val executionTimeMs: Long = 0L,
-    val fromCache: Boolean = false
+    val fromCache: Boolean = false,
+    val steps: List<String> = emptyList()
 ) {
     /** Mengubah objek kembali ke format JSON string untuk JavascriptInterface */
     fun toJsonString(): String {
@@ -31,6 +32,7 @@ data class MathResult(
             put("error", error)
             put("executionTimeMs", executionTimeMs)
             put("fromCache", fromCache)
+            put("steps", org.json.JSONArray(steps))
         }.toString()
     }
 }
@@ -253,7 +255,8 @@ object MathEngine {
                 latex = json.optString("latex", ""),
                 error = json.optString("error", ""),
                 executionTimeMs = elapsedMs,
-                fromCache = false
+                fromCache = false,
+                steps = json.optJSONArray("steps")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
             )
         } catch (e: Exception) {
             Log.e(TAG, "Gagal mem-parsing JSON dari C++: $jsonString", e)

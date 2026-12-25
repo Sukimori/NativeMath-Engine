@@ -26,7 +26,8 @@ import org.json.JSONObject
 class MathBridge(
     private val context: Context,
     private val webView: WebView,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val onTheme: (String) -> Unit = {}
 ) {
 
     companion object {
@@ -104,6 +105,17 @@ class MathBridge(
             Log.e(TAG, "Gagal menyalin ke clipboard", e)
             false
         }
+    }
+
+    @JavascriptInterface
+    fun readClipboard(): String {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        return clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    }
+
+    @JavascriptInterface
+    fun setSystemTheme(theme: String) {
+        webView.post { onTheme(theme) }
     }
 
     // =========================================================================

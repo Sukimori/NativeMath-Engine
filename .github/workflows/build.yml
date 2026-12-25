@@ -6,12 +6,6 @@ on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
-    inputs:
-      with_symengine:
-        description: "Clone SymEngine before build (true/false)"
-        required: false
-        default: "false"
-        type: boolean
 
 jobs:
   build:
@@ -35,11 +29,13 @@ jobs:
           yes | "$CMDLINE" --licenses > /dev/null 2>&1 || true
           "$CMDLINE" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
 
-      - name: Clone SymEngine (optional)
-        if: ${{ github.event.inputs.with_symengine == 'true' }}
+      - name: Siapkan SymEngine + Boost
         run: |
-          rm -rf app/src/main/cpp/symengine/*
-          git clone --depth 1 https://github.com/symengine/symengine.git app/src/main/cpp/symengine
+          rm -rf app/src/main/cpp/symengine
+          git clone --depth 1 --branch v0.14.0 https://github.com/symengine/symengine.git app/src/main/cpp/symengine
+          sudo apt-get update && sudo apt-get install -y libboost-dev
+          mkdir -p "$RUNNER_TEMP/boost-inc" && cp -r /usr/include/boost "$RUNNER_TEMP/boost-inc/"
+          echo "BOOST_INCLUDE=$RUNNER_TEMP/boost-inc" >> "$GITHUB_ENV"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

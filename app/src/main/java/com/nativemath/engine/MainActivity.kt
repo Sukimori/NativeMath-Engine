@@ -1,7 +1,13 @@
 package com.nativemath.engine
 
 import android.annotation.SuppressLint
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
@@ -30,7 +36,18 @@ class MainActivity : AppCompatActivity() {
 
         // Buat WebView langsung sebagai layout utama (bisa juga diganti setContentView(R.layout.activity_main))
         webView = WebView(this)
-        setContentView(webView)
+        // Android 15 memaksa edge-to-edge: beri jarak untuk status bar & navigasi
+        val root = FrameLayout(this)
+        root.addView(webView)
+        setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val b = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
 
         configureWebView()
         setupBackNavigation()
@@ -67,7 +84,8 @@ class MainActivity : AppCompatActivity() {
         val mathBridge = MathBridge(
             context = this,
             webView = webView,
-            scope = lifecycleScope
+            scope = lifecycleScope,
+            onTheme = ::applySystemBars
         )
         webView.addJavascriptInterface(mathBridge, MathBridge.JS_INTERFACE_NAME)
 
@@ -96,6 +114,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applySystemBars(theme: String) {
+        val color = Color.parseColor(
+            when (theme) {
+                "soft-bubble" -> "#F2F4FB"
+                "bento-clean" -> "#F4F4F5"
+                else -> "#0B1120"
+            }
+        )
+        (webView.parent as View).setBackgroundColor(color)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = theme != "glass-dark"
+            isAppearanceLightNavigationBars = theme != "glass-dark"
+        }
+    }
+
     /**
      * Jika WebView punya riwayat halaman internal, tombol Back kembali ke halaman sebelumnya.
      * Jika tidak, tutup aplikasi seperti biasa.
@@ -103,11 +136,13 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                val callback = this
+                webView.evaluateJavascript("!!(window.handleBack && window.handleBack())") { handled ->
+                    if (handled != "true") {
+                        callback.isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        callback.isEnabled = true
+                    }
                 }
             }
         })

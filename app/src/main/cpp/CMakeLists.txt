@@ -56,6 +56,13 @@ if(EXISTS "${SYMENGINE_DIR}/CMakeLists.txt")
     set(WITH_GMP OFF CACHE BOOL "" FORCE)
     set(INTEGER_CLASS "boostmp" CACHE STRING "" FORCE)
 
+    # Boost (header-only) untuk integer_class boostmp
+    if(DEFINED ENV{BOOST_INCLUDE})
+        set(Boost_INCLUDE_DIR "$ENV{BOOST_INCLUDE}" CACHE PATH "" FORCE)
+        set(Boost_NO_BOOST_CMAKE ON)
+        list(APPEND CMAKE_FIND_ROOT_PATH "$ENV{BOOST_INCLUDE}")
+    endif()
+
     add_subdirectory(${SYMENGINE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/symengine_build)
 
     target_include_directories(${PROJECT_NAME} PRIVATE

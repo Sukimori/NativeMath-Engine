@@ -109,9 +109,9 @@ sqrt(144) + 5^2     # Arithmetic & function evaluation
 - [x] Modular `ExpressionSolver` with auto-operation detection
 - [x] Offline WebView UI with 3 themes & local KaTeX
 - [x] Gradle & Manifest configuration
-- [ ] GitHub Actions workflow for automated APK builds
-- [ ] Extended step-by-step symbolic explanations
-- [ ] Integral & limit solver integration
+- [x] GitHub Actions workflow for automated APK builds
+- [x] Extended step-by-step symbolic explanations
+- [x] Integral (dasar) & limit (numerik)
 
 ---
 

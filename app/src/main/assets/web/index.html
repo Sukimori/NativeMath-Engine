@@ -83,6 +83,7 @@
                             rows="3"
                             maxlength="512"
                             placeholder="Contoh: 2*x + 5 = 15 atau (x + 2)^2"
+                            inputmode="none"
                             autocomplete="off"
                             autocapitalize="off"
                             autocorrect="off"
@@ -94,7 +95,7 @@
 
                     <div class="input-meta">
                         <span id="input-hint" class="meta-text">
-                            Gunakan <code>*</code> untuk kali, <code>^</code> untuk pangkat.
+                            Ketuk kotak untuk membuka keyboard matematika.
                         </span>
                         <span id="char-counter" class="meta-text">0/512</span>
                     </div>
@@ -112,79 +113,6 @@
                         <button type="button" class="chip-btn" data-example="(x + 3)^2">(x+3)^2</button>
                         <button type="button" class="chip-btn" data-example="sqrt(144) + 5^2">√144 + 5²</button>
                         <button type="button" class="chip-btn" data-example="sin(pi/2)">sin(π/2)</button>
-                    </div>
-
-                    <!-- Tab Kategori Simbol Matematika -->
-                    <div class="pad-container" aria-label="Keyboard simbol matematika">
-                        <div class="pad-tabs" role="tablist">
-                            <button
-                                type="button"
-                                class="pad-tab active"
-                                role="tab"
-                                aria-selected="true"
-                                data-pad="basic"
-                            >
-                                Dasar
-                            </button>
-                            <button
-                                type="button"
-                                class="pad-tab"
-                                role="tab"
-                                aria-selected="false"
-                                data-pad="func"
-                            >
-                                Fungsi
-                            </button>
-                            <button
-                                type="button"
-                                class="pad-tab"
-                                role="tab"
-                                aria-selected="false"
-                                data-pad="calc"
-                            >
-                                Lanjutan
-                            </button>
-                        </div>
-
-                        <!-- Pad: Dasar -->
-                        <div id="pad-basic" class="symbol-pad active" role="tabpanel">
-                            <button type="button" class="sym-btn" data-insert="+">+</button>
-                            <button type="button" class="sym-btn" data-insert="-">−</button>
-                            <button type="button" class="sym-btn" data-insert="*">×</button>
-                            <button type="button" class="sym-btn" data-insert="/">÷</button>
-                            <button type="button" class="sym-btn" data-insert="^">^</button>
-                            <button type="button" class="sym-btn" data-insert="=">=</button>
-                            <button type="button" class="sym-btn" data-insert="(">(</button>
-                            <button type="button" class="sym-btn" data-insert=")">)</button>
-                            <button type="button" class="sym-btn" data-insert="x">x</button>
-                            <button type="button" class="sym-btn" data-insert="y">y</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="sqrt(">√</button>
-                            <button type="button" class="sym-btn sym-danger" data-action="backspace" aria-label="Hapus satu karakter">⌫</button>
-                        </div>
-
-                        <!-- Pad: Fungsi -->
-                        <div id="pad-func" class="symbol-pad" role="tabpanel">
-                            <button type="button" class="sym-btn sym-fn" data-insert="sin(">sin</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="cos(">cos</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="tan(">tan</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="log(">log</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="ln(">ln</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="abs(">abs</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="exp(">exp</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="factorial(">n!</button>
-                        </div>
-
-                        <!-- Pad: Lanjutan / Kalkulus -->
-                        <div id="pad-calc" class="symbol-pad" role="tabpanel">
-                            <button type="button" class="sym-btn sym-fn" data-insert="diff(">diff</button>
-                            <button type="button" class="sym-btn sym-fn" data-insert="integrate(">∫</button>
-                            <button type="button" class="sym-btn" data-insert="pi">π</button>
-                            <button type="button" class="sym-btn" data-insert="E">e</button>
-                            <button type="button" class="sym-btn" data-insert="oo">∞</button>
-                            <button type="button" class="sym-btn" data-insert=",">,</button>
-                            <button type="button" class="sym-btn" data-insert="z">z</button>
-                            <button type="button" class="sym-btn" data-insert="t">t</button>
-                        </div>
                     </div>
 
                     <!-- Tombol Aksi Utama -->
@@ -379,7 +307,7 @@
                 aria-controls="view-solver"
                 data-tab="solver"
             >
-                <span class="nav-icon" aria-hidden="true">🧮</span>
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 5H7l6 7-6 7h10"/></svg></span>
                 <span class="nav-label">Solver</span>
             </button>
             <button
@@ -391,8 +319,28 @@
                 aria-controls="view-history"
                 data-tab="history"
             >
-                <span class="nav-icon" aria-hidden="true">🕘</span>
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span>
                 <span class="nav-label">Riwayat</span>
             </button>
-            <button
-     
+            <button id="nav-settings" class="nav-btn" type="button" role="tab" aria-selected="false" aria-controls="view-settings" data-tab="settings">
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg></span>
+                <span class="nav-label">Pengaturan</span>
+            </button>
+        </nav>
+        <div id="keyboard" class="keyboard hidden" aria-label="Keyboard matematika"></div>
+    </div>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="confirm-modal" class="modal-overlay hidden">
+        <div class="modal-box" role="dialog" aria-modal="true">
+            <h2 id="modal-title" class="modal-title"></h2>
+            <p id="modal-desc" class="modal-desc"></p>
+            <div class="modal-actions">
+                <button id="modal-cancel" class="btn btn-secondary" type="button">Batal</button>
+                <button id="modal-confirm" class="btn btn-primary" type="button">Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+    <script src="katex/katex.min.js"></script>
+    <script src="scripts/app.js"></script>
+</body>
+</html>

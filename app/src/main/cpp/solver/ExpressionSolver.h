@@ -14,6 +14,8 @@ namespace NativeMath {
         DIFFERENTIATE,
         EXPAND,
         FACTOR,
+        INTEGRATE,
+        LIMIT,
         UNKNOWN
     };
 
@@ -58,6 +60,8 @@ namespace NativeMath {
         static SolveOutput handleDifferentiate(const std::string& inside);
         static SolveOutput handleExpand(const std::string& inside);
         static SolveOutput handleFactor(const std::string& inside);
+        static SolveOutput handleIntegrate(const std::string& inside);
+        static SolveOutput handleLimit(const std::string& inside);
         static SolveOutput handleSimplify(const std::string& expr);
     };
 
